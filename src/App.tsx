@@ -188,10 +188,26 @@ function App() {
 
         {dataSource === 'local' && dataError && (
           <div
-            className="theme-card p-3 rounded-lg mb-4 text-sm"
+            className="theme-card p-3 rounded-lg mb-4 text-sm flex items-center gap-2"
             style={{ color: 'var(--accent-amber)' }}
           >
-            ⚠️ Données distantes indisponibles, utilisation des données locales embarquées. ({dataError})
+            <svg
+              className="w-4 h-4 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M12 9v2m0 4h.01M10.29 3.86l-8.4 14.54A1 1 0 002.75 20h18.5a1 1 0 00.86-1.5l-8.4-14.54a1 1 0 00-1.72 0z"
+              />
+            </svg>
+            <span>
+              Données distantes indisponibles, utilisation des données locales embarquées. ({dataError})
+            </span>
           </div>
         )}
 

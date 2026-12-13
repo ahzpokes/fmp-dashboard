@@ -313,10 +313,10 @@ const View5 = ({ data, isActive }: View5Props) => {
       <div className="theme-card p-5 rounded-lg">
         <div className="mb-4">
           <h3 className="text-base font-semibold text-primary">
-            Délai Moyen par Vol — Comparaison par CRNA
+            Délai Moyen par Vol : Comparaison par CRNA
           </h3>
           <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-            {currentYear} vs {previousYear} — Délai moyen = délai cumulé / nombre de vols.
+            {currentYear} vs {previousYear} : Délai moyen = délai cumulé / nombre de vols.
             Les libellés reprennent les couleurs du graphique d'évolution ci-dessous.
           </p>
         </div>
@@ -460,7 +460,7 @@ const View5 = ({ data, isActive }: View5Props) => {
             Classement des CRNA par Délai Moyen
           </h3>
           <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            Cumul jusqu'à la semaine {lastWeekWithData} — classement par délai moyen {currentYear}
+            Cumul jusqu’à la semaine {lastWeekWithData}, classement par délai moyen {currentYear}
           </span>
         </div>
 
@@ -468,19 +468,19 @@ const View5 = ({ data, isActive }: View5Props) => {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <th className="text-left py-2 px-2 font-medium text-xs uppercase tracking-wider"
+                <th className="text-left py-2 px-2 font-medium text-xs"
                   style={{ color: 'var(--text-muted)', width: 40 }}>#</th>
-                <th className="text-left py-2 px-2 font-medium text-xs uppercase tracking-wider"
+                <th className="text-left py-2 px-2 font-medium text-xs"
                   style={{ color: 'var(--text-muted)' }}>CRNA</th>
-                <th className="text-right py-2 px-2 font-medium text-xs uppercase tracking-wider"
+                <th className="text-right py-2 px-2 font-medium text-xs"
                   style={{ color: 'var(--text-muted)' }}>Délai moyen {currentYear}</th>
-                <th className="text-right py-2 px-2 font-medium text-xs uppercase tracking-wider"
+                <th className="text-right py-2 px-2 font-medium text-xs"
                   style={{ color: 'var(--text-muted)' }}>Délai moyen {previousYear}</th>
-                <th className="text-right py-2 px-2 font-medium text-xs uppercase tracking-wider"
+                <th className="text-right py-2 px-2 font-medium text-xs"
                   style={{ color: 'var(--text-muted)' }}>Écart</th>
-                <th className="text-right py-2 px-2 font-medium text-xs uppercase tracking-wider"
+                <th className="text-right py-2 px-2 font-medium text-xs"
                   style={{ color: 'var(--text-muted)' }}>Vols cumulés</th>
-                <th className="text-right py-2 px-2 font-medium text-xs uppercase tracking-wider"
+                <th className="text-right py-2 px-2 font-medium text-xs"
                   style={{ color: 'var(--text-muted)' }}>Évolution vols</th>
               </tr>
             </thead>
@@ -488,21 +488,21 @@ const View5 = ({ data, isActive }: View5Props) => {
               {rankedKPIs.map((stat) => {
                 const isDelayBetter = stat.gapDelayAvgPct <= 0;
                 const isVolsBetter = stat.evolVolsPct >= 0;
-                const delayColor = isDelayBetter ? '#10b981' : '#ef4444';
-                const volsColor = isVolsBetter ? '#10b981' : '#ef4444';
+                const delayColor = isDelayBetter ? 'var(--status-positive)' : 'var(--status-negative)';
+                const volsColor = isVolsBetter ? 'var(--status-positive)' : 'var(--status-negative)';
                 const isFirst = stat.rank === 1;
 
                 return (
                   <tr key={stat.acc}
                     style={{
                       borderBottom: '1px solid var(--border-subtle)',
-                      backgroundColor: isFirst ? 'rgba(16,185,129,0.05)' : 'transparent',
+                      backgroundColor: isFirst ? 'var(--status-positive-bg-soft)' : 'transparent',
                     }}>
                     <td className="py-3 px-2">
                       <span className="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold"
                         style={{
-                          backgroundColor: isFirst ? 'rgba(16,185,129,0.2)' : 'var(--bg-card-alt)',
-                          color: isFirst ? '#10b981' : 'var(--text-secondary)',
+                          backgroundColor: isFirst ? 'var(--status-positive-bg-strong)' : 'var(--bg-card-alt)',
+                          color: isFirst ? 'var(--status-positive)' : 'var(--text-secondary)',
                         }}>
                         {stat.rank}
                       </span>
@@ -510,19 +510,19 @@ const View5 = ({ data, isActive }: View5Props) => {
                     <td className="py-3 px-2 font-semibold" style={{ color: stat.color }}>
                       {stat.name}
                     </td>
-                    <td className="py-3 px-2 text-right font-mono font-semibold text-primary">
+                    <td className="py-3 px-2 text-right tabular-nums font-semibold text-primary">
                       {stat.delayAvgN.toFixed(2)} <span className="text-xs font-normal" style={{ color: 'var(--text-muted)' }}>min/vol</span>
                     </td>
-                    <td className="py-3 px-2 text-right font-mono" style={{ color: 'var(--text-secondary)' }}>
+                    <td className="py-3 px-2 text-right tabular-nums" style={{ color: 'var(--text-secondary)' }}>
                       {stat.delayAvgN1.toFixed(2)} <span className="text-xs font-normal" style={{ color: 'var(--text-muted)' }}>min/vol</span>
                     </td>
-                    <td className="py-3 px-2 text-right font-semibold" style={{ color: delayColor }}>
+                    <td className="py-3 px-2 text-right tabular-nums font-semibold" style={{ color: delayColor }}>
                       {stat.gapDelayAvgPct >= 0 ? '+' : ''}{stat.gapDelayAvgPct.toFixed(1)}%
                     </td>
-                    <td className="py-3 px-2 text-right font-mono text-primary">
+                    <td className="py-3 px-2 text-right tabular-nums text-primary">
                       {formatNumber(stat.cumulVolsN)}
                     </td>
-                    <td className="py-3 px-2 text-right font-semibold" style={{ color: volsColor }}>
+                    <td className="py-3 px-2 text-right tabular-nums font-semibold" style={{ color: volsColor }}>
                       {stat.evolVolsPct >= 0 ? '+' : ''}{stat.evolVolsPct.toFixed(2)}%
                     </td>
                   </tr>

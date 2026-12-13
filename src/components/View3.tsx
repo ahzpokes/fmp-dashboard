@@ -197,7 +197,7 @@ const View3 = ({ data, isActive }: View3Props) => {
             Analyse des Causes de Retard {currentYear}
           </h3>
           <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-            {periodLabel} — échelle des vols auto-adaptée
+            {periodLabel}, échelle des vols auto-adaptée
           </p>
         </div>
         <PeriodToggle value={period} onChange={setPeriod} />

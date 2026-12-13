@@ -23,7 +23,7 @@ const PeriodToggle = ({ value, onChange }: PeriodToggleProps) => {
           <button
             key={opt.id}
             onClick={() => onChange(opt.id)}
-            className="px-3 py-1 rounded-md font-semibold transition-all"
+            className="px-3 py-1 rounded-md font-semibold transition-colors"
             style={{
               backgroundColor: 'transparent',
               color: isActive ? 'var(--accent-amber)' : 'var(--text-secondary)',

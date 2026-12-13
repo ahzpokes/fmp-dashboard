@@ -176,10 +176,10 @@ const View2 = ({ data, isActive }: View2Props) => {
       <div className="flex justify-between items-start mb-4 flex-wrap gap-3">
         <div>
           <h3 className="text-base font-semibold text-primary">
-            Trafic et Délai – {currentYear} vs {previousYear}
+            Trafic et Délai : {currentYear} vs {previousYear}
           </h3>
           <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-            {periodLabel} — échelle des vols auto-adaptée
+            {periodLabel}, échelle des vols auto-adaptée
           </p>
         </div>
         <PeriodToggle value={period} onChange={setPeriod} />

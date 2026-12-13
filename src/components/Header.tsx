@@ -79,7 +79,7 @@ const Header = ({
           className="
             h-10 rounded-md px-3 text-sm font-semibold
             theme-card theme-border text-primary
-            focus:outline-none focus:ring-2 focus:ring-amber-500
+            focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500
             cursor-pointer
           "
         >
@@ -141,7 +141,7 @@ const Header = ({
           }
           className="
             p-2 rounded-md border transition-colors button-themed
-            focus:outline-none focus:ring-2 focus:ring-amber-500
+            focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500
           "
         >
           {theme === 'dark' ? (

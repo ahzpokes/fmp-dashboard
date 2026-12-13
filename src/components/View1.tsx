@@ -150,7 +150,7 @@ const View1 = ({ data, isActive }: View1Props) => {
           <div className="flex justify-between items-start mb-4 flex-wrap gap-2">
             <div>
               <h3 className="text-base font-semibold text-primary">
-                Écart de Délai Moyen / Vol – Semaine par Semaine
+                Écart de Délai Moyen / Vol : Semaine par Semaine
               </h3>
               <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
                 Écart (%) de {currentYear} par rapport à {previousYear}
@@ -205,16 +205,14 @@ const View1 = ({ data, isActive }: View1Props) => {
 
           {/* Bandeau récap */}
           {totalWeeks > 0 && (
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-4 text-xs"
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-xs"
               style={{ color: 'var(--text-secondary)' }}>
               <span>
                 <strong style={{ color: COLOR_BETTER }}>{goodWeeksCount}</strong> semaines meilleures
               </span>
-              <span className="theme-text-muted">·</span>
               <span>
                 <strong style={{ color: COLOR_WORSE }}>{badWeeksCount}</strong> semaines moins bonnes
               </span>
-              <span className="theme-text-muted">·</span>
               <span>
                 Soit <strong className="text-primary">
                   {((goodWeeksCount / totalWeeks) * 100).toFixed(0)}%
@@ -227,7 +225,7 @@ const View1 = ({ data, isActive }: View1Props) => {
         {/* Carte "Points Clés" */}
         <div className="theme-card p-5 rounded-lg flex flex-col">
           <h3 className="text-base font-semibold mb-4 flex items-center gap-2 text-primary">
-            <svg className="w-5 h-5" style={{ color: 'var(--accent-amber)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-5 h-5" style={{ color: 'var(--accent-amber)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             Points Clés

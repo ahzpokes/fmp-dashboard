@@ -354,13 +354,13 @@ const View4 = ({ data, isActive }: View4Props) => {
 
   const KpiBadge = ({ pct, invertColors }: { pct: number; invertColors: boolean }) => {
     const isPositive = invertColors ? pct < 0 : pct >= 0;
-    const color = isPositive ? '#10b981' : '#ef4444';
-    const bg = isPositive ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)';
+    const color = isPositive ? 'var(--status-positive)' : 'var(--status-negative)';
+    const bg = isPositive ? 'var(--status-positive-bg)' : 'var(--status-negative-bg)';
     const arrow = pct >= 0 ? 'M5 10l7-7m0 0l7 7m-7-7v18' : 'M19 14l-7 7m0 0l-7-7m7 7V3';
     return (
       <div className="flex items-center gap-1 mt-1 text-xs font-semibold px-2 py-0.5 rounded w-fit"
         style={{ color, backgroundColor: bg }}>
-        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={arrow} />
         </svg>
         {pct >= 0 ? '+' : ''}{pct.toFixed(2)}%
@@ -403,7 +403,7 @@ const View4 = ({ data, isActive }: View4Props) => {
                   <button
                     key={opt.id}
                     onClick={() => setComparisonMode(opt.id)}
-                    className="px-3 py-1 rounded-md font-semibold transition-all"
+                    className="px-3 py-1 rounded-md font-semibold transition-colors"
                     style={{
                       backgroundColor: 'transparent',
                       color: active ? 'var(--accent-amber)' : 'var(--text-secondary)',
@@ -443,7 +443,7 @@ const View4 = ({ data, isActive }: View4Props) => {
           )}
           {' · '}
           <span className="theme-text-muted">
-            Données jusqu'au <strong style={{ color: 'var(--accent-amber)' }}>{lastDayName}</strong>
+            Données jusqu’au <strong style={{ color: 'var(--accent-amber)' }}>{lastDayName}</strong>
           </span>
         </div>
       </div>
@@ -467,7 +467,7 @@ const View4 = ({ data, isActive }: View4Props) => {
                   <button
                     key={opt.id}
                     onClick={() => setDisplay(opt.id)}
-                    className="px-3 py-1 rounded-md font-semibold transition-all"
+                    className="px-3 py-1 rounded-md font-semibold transition-colors"
                     style={{
                       backgroundColor: 'transparent',
                       color: isActiveBtn ? 'var(--accent-amber)' : 'var(--text-secondary)',
@@ -662,23 +662,23 @@ const View4 = ({ data, isActive }: View4Props) => {
       {/* ─── KPI cards ─── */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="theme-card p-5 rounded-lg">
-          <div className="text-xs uppercase tracking-wider theme-text-muted mb-2">Vols sur la Semaine</div>
-          <div className="text-3xl font-bold tracking-tight text-primary">
+          <div className="text-xs font-medium theme-text-muted mb-2">Vols sur la Semaine</div>
+          <div className="text-3xl font-bold tracking-tight tabular-nums text-primary">
             {kpis.flights.toLocaleString('fr-FR')}
           </div>
           <KpiBadge pct={kpis.flightsPct} invertColors={false} />
         </div>
         <div className="theme-card p-5 rounded-lg">
-          <div className="text-xs uppercase tracking-wider theme-text-muted mb-2">Délai Semaine</div>
-          <div className="text-3xl font-bold tracking-tight text-primary">
+          <div className="text-xs font-medium theme-text-muted mb-2">Délai Semaine</div>
+          <div className="text-3xl font-bold tracking-tight tabular-nums text-primary">
             {kpis.totalDelay.toLocaleString('fr-FR')}
             <span className="text-sm font-normal theme-text-muted ml-1">min</span>
           </div>
           <KpiBadge pct={kpis.delayPct} invertColors={true} />
         </div>
         <div className="theme-card p-5 rounded-lg">
-          <div className="text-xs uppercase tracking-wider theme-text-muted mb-2">Délai Moyen / Vol</div>
-          <div className="text-3xl font-bold tracking-tight text-primary">
+          <div className="text-xs font-medium theme-text-muted mb-2">Délai Moyen / Vol</div>
+          <div className="text-3xl font-bold tracking-tight tabular-nums text-primary">
             {kpis.avgDelay.toFixed(2)}
             <span className="text-sm font-normal theme-text-muted ml-1">min</span>
           </div>
