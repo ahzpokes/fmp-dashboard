@@ -1,23 +1,24 @@
 import React from 'react';
+import { CAUSE_COLORS, CAUSE_COLORS_PREV } from '../utils/theme';
 
 interface ItemProps {
   color: string;
   label: string;
-  shape?: 'square' | 'line';
+  shape?: 'dot' | 'line';
   dashed?: boolean;
   faded?: boolean;
 }
 
-const Item = ({ color, label, shape = 'square', dashed = false, faded = false }: ItemProps) => (
-  <span className="flex items-center gap-1.5" style={{ opacity: faded ? 0.55 : 1 }}>
-    {shape === 'square' && (
-      <span className="w-3 h-3 rounded-sm" style={{ backgroundColor: color }} />
+const Item = ({ color, label, shape = 'dot', dashed = false, faded = false }: ItemProps) => (
+  <span className="legend-chip" style={{ opacity: faded ? 0.55 : 1 }}>
+    {shape === 'dot' && (
+      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
     )}
     {shape === 'line' && !dashed && (
-      <span className="w-4 h-0.5" style={{ backgroundColor: color }} />
+      <span className="w-4 h-0.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
     )}
     {shape === 'line' && dashed && (
-      <span className="w-4 h-0.5 border-t-2 border-dashed" style={{ borderColor: color }} />
+      <span className="w-4 h-0.5 border-t-2 border-dashed shrink-0" style={{ borderColor: color }} />
     )}
     <span>{label}</span>
   </span>
@@ -28,16 +29,13 @@ interface ContainerProps {
 }
 
 const Container = ({ children }: ContainerProps) => (
-  <div
-    className="flex flex-wrap justify-center gap-4 text-xs py-2"
-    style={{ color: 'var(--text-secondary)' }}
-  >
+  <div className="legend-bar">
     {children}
   </div>
 );
 
 const Separator = () => (
-  <span className="border-l pl-4 ml-2" style={{ borderColor: 'var(--border-color)' }} />
+  <span className="border-l h-3.5 mx-1" style={{ borderColor: 'var(--border-color)' }} />
 );
 
 /**
@@ -50,12 +48,12 @@ interface CausesAndTrafficLegendProps {
 
 export const CausesAndTrafficLegend = ({ currentYear, previousYear }: CausesAndTrafficLegendProps) => (
   <Container>
-    <Item color="#3b82f6" label="Capacity" />
-    <Item color="#10b981" label="Weather" />
-    <Item color="#f59e0b" label="Other" />
-    <Item color="#ef4444" label="Disruption" />
+    <Item color={CAUSE_COLORS.capacity} label="Capacity" />
+    <Item color={CAUSE_COLORS.weather} label="Weather" />
+    <Item color={CAUSE_COLORS.other} label="Other" />
+    <Item color={CAUSE_COLORS.disruption} label="Disruption" />
     <span className="text-xs italic" style={{ color: 'var(--text-muted)' }}>
-      (couleurs atténuées = {previousYear})
+      (atténué = {previousYear})
     </span>
     <Separator />
     <Item shape="line" color="var(--line-current)" label={`Vols ${currentYear}`} />
@@ -73,8 +71,8 @@ interface TrafficAndDelayLegendProps {
 
 export const TrafficAndDelayLegend = ({ currentYear, previousYear }: TrafficAndDelayLegendProps) => (
   <Container>
-    <Item color="#3b82f6" label={`Délai ${currentYear}`} />
-    <Item color="#93c5fd" label={`Délai ${previousYear}`} />
+    <Item color={CAUSE_COLORS.capacity} label={`Délai ${currentYear}`} />
+    <Item color={CAUSE_COLORS_PREV.capacity} label={`Délai ${previousYear}`} />
     <Separator />
     <Item shape="line" color="var(--line-current)" label={`Vols ${currentYear}`} />
     <Item shape="line" dashed color="var(--line-previous)" label={`Vols ${previousYear}`} />
@@ -90,10 +88,10 @@ interface CausesOnlyLegendProps {
 
 export const CausesOnlyLegend = (_props: CausesOnlyLegendProps) => (
   <Container>
-    <Item color="#3b82f6" label="Capacity/Staffing" />
-    <Item color="#10b981" label="Weather" />
-    <Item color="#f59e0b" label="Other" />
-    <Item color="#ef4444" label="Disruption" />
+    <Item color={CAUSE_COLORS.capacity} label="Capacity/Staffing" />
+    <Item color={CAUSE_COLORS.weather} label="Weather" />
+    <Item color={CAUSE_COLORS.other} label="Other" />
+    <Item color={CAUSE_COLORS.disruption} label="Disruption" />
     <Separator />
     <Item shape="line" color="var(--line-current)" label="Vols" />
   </Container>
@@ -104,7 +102,6 @@ export const CausesOnlyLegend = (_props: CausesOnlyLegendProps) => (
  *
  * - Mode S-1 (prevIsN1=false) : 4 causes S / S-1 + Vols S / S-1
  * - Mode N-1 (prevIsN1=true)  : Délai TOTAL S / N-1 + Vols S / N-1
- *   → mêmes couleurs que la Vue 2 (#3b82f6 pour N, #93c5fd pour N-1)
  */
 interface WeeklyLegendProps {
   selectedWeek: number;
@@ -125,7 +122,7 @@ export const WeeklyLegend = ({
     {prevIsN1 ? (
       <>
         <Item
-          color="#3b82f6"
+          color={CAUSE_COLORS.capacity}
           label={
             currentYear
               ? `Délai total S${selectedWeek} (${currentYear})`
@@ -133,7 +130,7 @@ export const WeeklyLegend = ({
           }
         />
         <Item
-          color="#93c5fd"
+          color={CAUSE_COLORS_PREV.capacity}
           label={
             previousYear
               ? `Délai total ${previousYear}`
@@ -159,10 +156,10 @@ export const WeeklyLegend = ({
       </>
     ) : (
       <>
-        <Item color="#3b82f6" label="Capacity" />
-        <Item color="#10b981" label="Weather" />
-        <Item color="#f59e0b" label="Other" />
-        <Item color="#ef4444" label="Disruption" />
+        <Item color={CAUSE_COLORS.capacity} label="Capacity" />
+        <Item color={CAUSE_COLORS.weather} label="Weather" />
+        <Item color={CAUSE_COLORS.other} label="Other" />
+        <Item color={CAUSE_COLORS.disruption} label="Disruption" />
         <span className="text-xs italic" style={{ color: 'var(--text-muted)' }}>
           (atténué = {prevLabel})
         </span>
@@ -184,7 +181,7 @@ interface CrnaDelayLegendProps {
 
 export const CrnaDelayLegend = ({ currentYear, previousYear }: CrnaDelayLegendProps) => (
   <Container>
-    <Item color="#3b82f6" label={`Délai ${currentYear}`} />
-    <Item color="#93c5fd" label={`Délai ${previousYear}`} />
+    <Item color={CAUSE_COLORS.capacity} label={`Délai ${currentYear}`} />
+    <Item color={CAUSE_COLORS_PREV.capacity} label={`Délai ${previousYear}`} />
   </Container>
 );

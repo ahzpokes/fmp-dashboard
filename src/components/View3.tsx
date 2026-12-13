@@ -41,38 +41,32 @@ const CustomChartTooltip = ({ active, payload, label, currentYear }: CustomChart
   const total = rows.reduce((sum, r) => sum + (valueMap[r.key] ?? 0), 0);
 
   return (
-    <div style={{
-      backgroundColor: 'var(--bg-card)',
-      border: '1px solid var(--border-color)',
-      borderRadius: 6, padding: '10px 14px', fontSize: 12,
-      color: 'var(--text-primary)', minWidth: 220,
-    }}>
-      <div style={{
-        display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 12,
-        fontWeight: 'bold', marginBottom: 6,
-        borderBottom: '1px solid var(--border-color)', paddingBottom: 6,
-      }}>
+    <div className="tooltip">
+      <div className="grid-2-auto tooltip-title">
         <span>Semaine {label}</span>
-        <span style={{ color: 'var(--accent-amber)', textAlign: 'right' }}>
+        <span className="text-accent-amber text-right">
           {currentYear}
         </span>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px' }}>
+      <div className="grid-2-auto" style={{ gap: '4px 12px' }}>
         {rows.map((row, i) => (
           <React.Fragment key={i}>
-            <span style={{ color: row.color, fontWeight: 500 }}>{row.label}</span>
-            <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+            <span className="flex items-center gap-1.5 font-medium" style={{ color: row.color }}>
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: row.color }} />
+              {row.label}
+            </span>
+            <span className="text-right tabular-nums">
               {formatNumber(valueMap[row.key] ?? 0)}
             </span>
           </React.Fragment>
         ))}
-        <div style={{ gridColumn: 'span 2', borderTop: '1px solid var(--border-color)', margin: '6px 0' }} />
-        <span style={{ fontWeight: 'bold' }}>TOTAL DÉLAI</span>
-        <span style={{ color: 'var(--accent-amber)', textAlign: 'right', fontWeight: 'bold', fontVariantNumeric: 'tabular-nums' }}>
+        <div className="divider-y" style={{ gridColumn: 'span 2' }} />
+        <span className="font-semibold">Total délai</span>
+        <span className="text-accent-amber text-right font-bold tabular-nums">
           {formatNumber(total)}
         </span>
-        <span>Vols</span>
-        <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+        <span className="theme-text-secondary">Vols</span>
+        <span className="text-right tabular-nums">
           {formatNumber(valueMap['Vols'] ?? 0)}
         </span>
       </div>
@@ -205,13 +199,15 @@ const View3 = ({ data, isActive }: View3Props) => {
       <div style={{ width: '100%', height: 420 }}>
         <ResponsiveContainer>
           <ComposedChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
+            <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
             <XAxis
               dataKey="week"
               stroke="var(--text-muted)"
               type="category"
               interval={tickInterval}
               tick={{ fontSize: 11 }}
+              tickLine={false}
+              axisLine={{ stroke: 'var(--border-color)' }}
             />
             <YAxis
               yAxisId="left"
@@ -219,7 +215,10 @@ const View3 = ({ data, isActive }: View3Props) => {
               domain={[0, yLeftMax]}
               ticks={yLeftTicks}
               tickFormatter={formatCompact}
-              width={60}
+              width={56}
+              tick={{ fontSize: 11 }}
+              tickLine={false}
+              axisLine={false}
             />
             <YAxis
               yAxisId="right"
@@ -228,16 +227,19 @@ const View3 = ({ data, isActive }: View3Props) => {
               domain={[yRightMin, yRightMax]}
               ticks={yRightTicks}
               tickFormatter={formatCompact}
-              width={60}
+              width={56}
+              tick={{ fontSize: 11 }}
+              tickLine={false}
+              axisLine={false}
             />
-            <Tooltip content={<CustomChartTooltip currentYear={currentYear} />} cursor={false} />
+            <Tooltip content={<CustomChartTooltip currentYear={currentYear} />} cursor={{ fill: 'var(--bg-hover)' }} />
             <Legend content={<CausesOnlyLegend currentYear={currentYear} />} />
-            <Bar yAxisId="left" dataKey="Capacity/Staffing" stackId="a" fill={CAUSE_COLORS.capacity} />
-            <Bar yAxisId="left" dataKey="Weather" stackId="a" fill={CAUSE_COLORS.weather} />
-            <Bar yAxisId="left" dataKey="Other" stackId="a" fill={CAUSE_COLORS.other} />
-            <Bar yAxisId="left" dataKey="Disruption" stackId="a" fill={CAUSE_COLORS.disruption} />
+            <Bar yAxisId="left" dataKey="Capacity/Staffing" stackId="a" fill={CAUSE_COLORS.capacity} maxBarSize={28} />
+            <Bar yAxisId="left" dataKey="Weather" stackId="a" fill={CAUSE_COLORS.weather} maxBarSize={28} />
+            <Bar yAxisId="left" dataKey="Other" stackId="a" fill={CAUSE_COLORS.other} maxBarSize={28} />
+            <Bar yAxisId="left" dataKey="Disruption" stackId="a" fill={CAUSE_COLORS.disruption} radius={[4, 4, 0, 0]} maxBarSize={28} />
             <Line yAxisId="right" type="monotone" dataKey="Vols"
-              stroke="var(--line-current)" dot={false} strokeWidth={2.5} />
+              stroke="var(--line-current)" dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--bg-card)' }} strokeWidth={2.5} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>

@@ -74,34 +74,27 @@ const DelayBarTooltip = ({ active, payload, label, currentYear }: DelayBarToolti
   const valN1 = valueMap[`delayAvg_${previousYear}`] ?? 0;
   const gap = valN1 > 0 ? ((valN - valN1) / valN1) * 100 : 0;
   const isBetter = gap <= 0;
-  const gapColor = isBetter ? '#10b981' : '#ef4444';
+  const gapColor = isBetter ? 'var(--status-positive)' : 'var(--status-negative)';
 
   return (
-    <div style={{
-      backgroundColor: 'var(--bg-card)',
-      border: '1px solid var(--border-color)',
-      borderRadius: 6, padding: '10px 14px', fontSize: 12,
-      color: 'var(--text-primary)', minWidth: 220,
-    }}>
-      <div style={{
-        fontWeight: 'bold', borderBottom: '1px solid var(--border-color)',
-        paddingBottom: 4, marginBottom: 6,
+    <div className="tooltip">
+      <div className="tooltip-title" style={{
         color: (label && CRNA_COLORS[label]) || 'var(--text-primary)',
       }}>
         {label}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px' }}>
-        <span style={{ color: 'var(--accent-amber)' }}>{currentYear}</span>
-        <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+      <div className="grid-2-auto" style={{ gap: '4px 12px' }}>
+        <span className="font-medium" style={{ color: COLOR_N }}>{currentYear}</span>
+        <span className="text-right tabular-nums">
           {valN.toFixed(2)} min/vol
         </span>
-        <span style={{ color: 'var(--accent-cyan)' }}>{previousYear}</span>
-        <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', opacity: 0.8 }}>
+        <span className="font-medium" style={{ color: COLOR_N1 }}>{previousYear}</span>
+        <span className="text-right tabular-nums" style={{ opacity: 0.8 }}>
           {valN1.toFixed(2)} min/vol
         </span>
-        <div style={{ gridColumn: 'span 2', borderTop: '1px solid var(--border-color)', margin: '6px 0' }} />
-        <span style={{ fontWeight: 'bold', color: gapColor }}>Écart</span>
-        <span style={{ textAlign: 'right', fontWeight: 'bold', color: gapColor, fontVariantNumeric: 'tabular-nums' }}>
+        <div className="divider-y" style={{ gridColumn: 'span 2' }} />
+        <span className="font-semibold" style={{ color: gapColor }}>Écart</span>
+        <span className="text-right font-bold tabular-nums" style={{ color: gapColor }}>
           {gap >= 0 ? '+' : ''}{gap.toFixed(1)}%
         </span>
       </div>
@@ -120,19 +113,17 @@ const FlightsTooltip = ({ active, payload, label }: FlightsTooltipProps) => {
   if (!active || !payload || !payload.length) return null;
   const sorted = [...payload].sort((a, b) => (b.value || 0) - (a.value || 0));
   return (
-    <div style={{
-      backgroundColor: 'var(--bg-card)',
-      border: '1px solid var(--border-color)',
-      borderRadius: 6, padding: '10px 14px', fontSize: 12,
-      color: 'var(--text-primary)', minWidth: 180,
-    }}>
-      <div style={{ fontWeight: 'bold', borderBottom: '1px solid var(--border-color)', paddingBottom: 4, marginBottom: 6 }}>
+    <div className="tooltip" style={{ minWidth: 180 }}>
+      <div className="tooltip-title">
         Semaine {label}
       </div>
       {sorted.map((entry, i) => (
-        <div key={i} style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 8, margin: '2px 0' }}>
-          <span style={{ color: entry.color, fontWeight: 500 }}>{entry.name}</span>
-          <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+        <div key={i} className="grid-2-auto my-0.5" style={{ gap: 8 }}>
+          <span className="flex items-center gap-1.5 font-medium" style={{ color: entry.color }}>
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: entry.color }} />
+            {entry.name}
+          </span>
+          <span className="text-right tabular-nums">
             {formatNumber(entry.value)}
           </span>
         </div>
@@ -329,18 +320,23 @@ const View5 = ({ data, isActive }: View5Props) => {
               barGap={4}
               margin={{ top: 20, right: 20, left: 20, bottom: 20 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
+              <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
               <XAxis
                 dataKey="name"
                 tick={<ColoredCrnaTick />}
                 interval={0}
                 height={50}
+                tickLine={false}
+                axisLine={{ stroke: 'var(--border-color)' }}
               />
               <YAxis
                 stroke="var(--text-muted)"
                 domain={[0, delayYMax]}
                 tickFormatter={(v) => `${v.toFixed(1)}`}
-                width={60}
+                width={56}
+                tick={{ fontSize: 11 }}
+                tickLine={false}
+                axisLine={false}
                 label={{
                   value: 'min / vol',
                   angle: -90,
@@ -353,30 +349,29 @@ const View5 = ({ data, isActive }: View5Props) => {
               <Tooltip content={<DelayBarTooltip currentYear={currentYear} />} cursor={{ fill: 'var(--bg-hover)' }} />
               <Legend
                 content={() => (
-                  <div className="flex justify-center gap-4 text-xs py-2"
-                    style={{ color: 'var(--text-secondary)' }}>
-                    <span className="flex items-center gap-1.5">
-                      <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: COLOR_N1 }} />
-                      Délai moyen {previousYear}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: COLOR_N }} />
+                  <div className="legend-bar">
+                    <span className="legend-chip">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLOR_N }} />
                       Délai moyen {currentYear}
+                    </span>
+                    <span className="legend-chip">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLOR_N1 }} />
+                      Délai moyen {previousYear}
                     </span>
                   </div>
                 )}
               />
               <Bar
-                dataKey={`delayAvg_${previousYear}`}
-                fill={COLOR_N1}
-                barSize={40}
-                radius={[3, 3, 0, 0]}
-              />
-              <Bar
                 dataKey={`delayAvg_${currentYear}`}
                 fill={COLOR_N}
                 barSize={40}
-                radius={[3, 3, 0, 0]}
+                radius={[4, 4, 0, 0]}
+              />
+              <Bar
+                dataKey={`delayAvg_${previousYear}`}
+                fill={COLOR_N1}
+                barSize={40}
+                radius={[4, 4, 0, 0]}
               />
             </BarChart>
           </ResponsiveContainer>
@@ -397,30 +392,37 @@ const View5 = ({ data, isActive }: View5Props) => {
           {highlightedAcc && (
             <button
               onClick={() => setHighlightedAcc(null)}
-              className="text-xs px-3 py-1 rounded border theme-text-secondary"
-              style={{ borderColor: 'var(--border-color)' }}
+              className="control-surface text-xs font-medium px-3 py-1.5 inline-flex items-center gap-1.5"
             >
-              ✕ Réinitialiser
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              Réinitialiser
             </button>
           )}
         </div>
         <div style={{ width: '100%', height: 400 }}>
           <ResponsiveContainer>
             <ComposedChart data={flightsChartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
+              <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
               <XAxis
                 dataKey="week" stroke="var(--text-muted)" type="category"
                 domain={[1, lastWeekWithData]}
                 ticks={Array.from({ length: lastWeekWithData }, (_, i) => i + 1)}
                 interval={Math.max(0, Math.floor(lastWeekWithData / 15) - 1)}
                 tick={{ fontSize: 11 }}
+                tickLine={false}
+                axisLine={{ stroke: 'var(--border-color)' }}
               />
               <YAxis
                 stroke="var(--text-muted)"
                 domain={[yMin, yMax]}
                 ticks={yTicks}
                 tickFormatter={formatCompact}
-                width={60}
+                width={56}
+                tick={{ fontSize: 11 }}
+                tickLine={false}
+                axisLine={false}
               />
               <Tooltip content={<FlightsTooltip />} />
               <Legend
@@ -430,7 +432,7 @@ const View5 = ({ data, isActive }: View5Props) => {
                     setHighlightedAcc(prev => (prev === name ? null : name));
                   }
                 }}
-                wrapperStyle={{ cursor: 'pointer', paddingTop: 8 }}
+                wrapperStyle={{ cursor: 'pointer', paddingTop: 8, fontSize: 12 }}
               />
               {crnaStats.map(stat => {
                 const isDimmed = highlightedAcc && highlightedAcc !== stat.name;
@@ -442,6 +444,7 @@ const View5 = ({ data, isActive }: View5Props) => {
                     dataKey={stat.name}
                     stroke={stat.color}
                     dot={false}
+                    activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--bg-card)' }}
                     strokeWidth={isHighlighted ? 3.5 : 2}
                     opacity={isDimmed ? 0.15 : 1}
                     strokeOpacity={isDimmed ? 0.15 : 1}
@@ -467,20 +470,20 @@ const View5 = ({ data, isActive }: View5Props) => {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <th className="text-left py-2 px-2 font-medium text-xs"
-                  style={{ color: 'var(--text-muted)', width: 40 }}>#</th>
-                <th className="text-left py-2 px-2 font-medium text-xs"
+              <tr style={{ borderBottom: '1px solid var(--border-color)', backgroundColor: 'var(--bg-card-alt)' }}>
+                <th className="text-left py-2.5 px-3 font-medium text-xs"
+                  style={{ color: 'var(--text-muted)', width: 44 }}>#</th>
+                <th className="text-left py-2.5 px-3 font-medium text-xs"
                   style={{ color: 'var(--text-muted)' }}>CRNA</th>
-                <th className="text-right py-2 px-2 font-medium text-xs"
+                <th className="text-right py-2.5 px-3 font-medium text-xs"
                   style={{ color: 'var(--text-muted)' }}>Délai moyen {currentYear}</th>
-                <th className="text-right py-2 px-2 font-medium text-xs"
+                <th className="text-right py-2.5 px-3 font-medium text-xs"
                   style={{ color: 'var(--text-muted)' }}>Délai moyen {previousYear}</th>
-                <th className="text-right py-2 px-2 font-medium text-xs"
+                <th className="text-right py-2.5 px-3 font-medium text-xs"
                   style={{ color: 'var(--text-muted)' }}>Écart</th>
-                <th className="text-right py-2 px-2 font-medium text-xs"
+                <th className="text-right py-2.5 px-3 font-medium text-xs"
                   style={{ color: 'var(--text-muted)' }}>Vols cumulés</th>
-                <th className="text-right py-2 px-2 font-medium text-xs"
+                <th className="text-right py-2.5 px-3 font-medium text-xs"
                   style={{ color: 'var(--text-muted)' }}>Évolution vols</th>
               </tr>
             </thead>
@@ -489,7 +492,9 @@ const View5 = ({ data, isActive }: View5Props) => {
                 const isDelayBetter = stat.gapDelayAvgPct <= 0;
                 const isVolsBetter = stat.evolVolsPct >= 0;
                 const delayColor = isDelayBetter ? 'var(--status-positive)' : 'var(--status-negative)';
+                const delayBg = isDelayBetter ? 'var(--status-positive-bg)' : 'var(--status-negative-bg)';
                 const volsColor = isVolsBetter ? 'var(--status-positive)' : 'var(--status-negative)';
+                const volsBg = isVolsBetter ? 'var(--status-positive-bg)' : 'var(--status-negative-bg)';
                 const isFirst = stat.rank === 1;
 
                 return (
@@ -499,8 +504,8 @@ const View5 = ({ data, isActive }: View5Props) => {
                       borderBottom: '1px solid var(--border-subtle)',
                       backgroundColor: isFirst ? 'var(--status-positive-bg-soft)' : 'transparent',
                     }}>
-                    <td className="py-3 px-2">
-                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold"
+                    <td className="py-3 px-3">
+                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold tabular-nums"
                         style={{
                           backgroundColor: isFirst ? 'var(--status-positive-bg-strong)' : 'var(--bg-card-alt)',
                           color: isFirst ? 'var(--status-positive)' : 'var(--text-secondary)',
@@ -508,23 +513,27 @@ const View5 = ({ data, isActive }: View5Props) => {
                         {stat.rank}
                       </span>
                     </td>
-                    <td className="py-3 px-2 font-semibold" style={{ color: stat.color }}>
+                    <td className="py-3 px-3 font-semibold" style={{ color: stat.color }}>
                       {stat.name}
                     </td>
-                    <td className="py-3 px-2 text-right tabular-nums font-semibold text-primary">
+                    <td className="py-3 px-3 text-right tabular-nums font-semibold text-primary">
                       {stat.delayAvgN.toFixed(2)} <span className="text-xs font-normal" style={{ color: 'var(--text-muted)' }}>min/vol</span>
                     </td>
-                    <td className="py-3 px-2 text-right tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                    <td className="py-3 px-3 text-right tabular-nums" style={{ color: 'var(--text-secondary)' }}>
                       {stat.delayAvgN1.toFixed(2)} <span className="text-xs font-normal" style={{ color: 'var(--text-muted)' }}>min/vol</span>
                     </td>
-                    <td className="py-3 px-2 text-right tabular-nums font-semibold" style={{ color: delayColor }}>
-                      {stat.gapDelayAvgPct >= 0 ? '+' : ''}{stat.gapDelayAvgPct.toFixed(1)}%
+                    <td className="py-3 px-3 text-right">
+                      <span className="status-pill" style={{ color: delayColor, backgroundColor: delayBg }}>
+                        {stat.gapDelayAvgPct >= 0 ? '+' : ''}{stat.gapDelayAvgPct.toFixed(1)}%
+                      </span>
                     </td>
-                    <td className="py-3 px-2 text-right tabular-nums text-primary">
+                    <td className="py-3 px-3 text-right tabular-nums text-primary">
                       {formatNumber(stat.cumulVolsN)}
                     </td>
-                    <td className="py-3 px-2 text-right tabular-nums font-semibold" style={{ color: volsColor }}>
-                      {stat.evolVolsPct >= 0 ? '+' : ''}{stat.evolVolsPct.toFixed(2)}%
+                    <td className="py-3 px-3 text-right">
+                      <span className="status-pill" style={{ color: volsColor, backgroundColor: volsBg }}>
+                        {stat.evolVolsPct >= 0 ? '+' : ''}{stat.evolVolsPct.toFixed(2)}%
+                      </span>
                     </td>
                   </tr>
                 );

@@ -1,5 +1,5 @@
 /* Hallmark · checked: 2026-12-13 · genre: modern-minimal (inferred)
- * floor: 0 FAIL · built: the project · redesign: restyle · modes: light+dark · shape: app screen · v2.0.0 */
+ * floor: 0 FAIL · built: the project · redesign: full · scope: app · modes: light+dark · shape: app screen · v2.0.0 */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -125,9 +125,86 @@ select:disabled {
 .tab-btn:hover:not(.tab-btn-active) {
   color: var(--text-primary);
 }
+.tab-pill-active,
 .tab-btn-active {
   color: var(--accent-amber);
   border-bottom-color: var(--accent-amber);
+}
+
+.tabs-bar {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  gap: 4px;
+  padding: 4px;
+  background-color: var(--bg-card-alt);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+}
+
+.tab-pill {
+  padding: 8px 16px;
+  border-radius: var(--radius-control);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background-color: transparent;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.tab-pill:hover:not(.tab-pill-active) {
+  color: var(--text-primary);
+  background-color: var(--bg-hover);
+}
+.tab-pill-active {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+  font-weight: 600;
+  box-shadow: var(--shadow-control);
+}
+.tab-pill-active svg {
+  color: var(--accent-amber);
+}
+
+.legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 0 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltip-title {
+  font-weight: 600;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .table-row-hover {

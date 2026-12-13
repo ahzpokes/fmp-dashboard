@@ -3,6 +3,7 @@ import {
   ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
 import { getAnnualSeries, getLastCompleteWeek, getDataIsoYear, type AccData } from '../utils/dataHelpers';
+import { CAUSE_COLORS, CAUSE_COLORS_PREV } from '../utils/theme';
 import { TrafficAndDelayLegend } from './ChartLegends';
 import PeriodToggle, { type PeriodOption } from './PeriodToggle';
 
@@ -39,28 +40,19 @@ const CustomChartTooltip = ({ active, payload, label, currentYear }: CustomChart
   const volN1 = valueMap[`Vols ${previousYear}`] ?? 0;
 
   return (
-    <div style={{
-      backgroundColor: 'var(--bg-card)',
-      border: '1px solid var(--border-color)',
-      borderRadius: 6, padding: '10px 14px', fontSize: 12,
-      color: 'var(--text-primary)', minWidth: 220,
-    }}>
-      <div style={{
-        display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', gap: 12,
-        fontWeight: 'bold', marginBottom: 6,
-        borderBottom: '1px solid var(--border-color)', paddingBottom: 6,
-      }}>
+    <div className="tooltip">
+      <div className="grid-3-auto tooltip-title">
         <span>Semaine {label}</span>
-        <span style={{ color: 'var(--accent-amber)', textAlign: 'right' }}>{currentYear}</span>
-        <span style={{ color: 'var(--accent-cyan)', textAlign: 'right' }}>{previousYear}</span>
+        <span className="text-right" style={{ color: CAUSE_COLORS.capacity }}>{currentYear}</span>
+        <span className="text-right" style={{ color: CAUSE_COLORS_PREV.capacity }}>{previousYear}</span>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', gap: '4px 12px' }}>
+      <div className="grid-3-auto-compact">
         <span>Délai (min)</span>
-        <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{formatNumber(delayN)}</span>
-        <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', opacity: 0.7 }}>{formatNumber(delayN1)}</span>
+        <span className="text-right tabular-nums">{formatNumber(delayN)}</span>
+        <span className="text-right tabular-nums" style={{ opacity: 0.7 }}>{formatNumber(delayN1)}</span>
         <span>Vols</span>
-        <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{formatNumber(volN)}</span>
-        <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', opacity: 0.7 }}>{formatNumber(volN1)}</span>
+        <span className="text-right tabular-nums">{formatNumber(volN)}</span>
+        <span className="text-right tabular-nums" style={{ opacity: 0.7 }}>{formatNumber(volN1)}</span>
       </div>
     </div>
   );
@@ -187,13 +179,15 @@ const View2 = ({ data, isActive }: View2Props) => {
       <div style={{ width: '100%', height: 420 }}>
         <ResponsiveContainer>
           <ComposedChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
+            <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
             <XAxis
               dataKey="week"
               stroke="var(--text-muted)"
               type="category"
               interval={tickInterval}
               tick={{ fontSize: 11 }}
+              tickLine={false}
+              axisLine={{ stroke: 'var(--border-color)' }}
             />
             <YAxis
               yAxisId="left"
@@ -201,7 +195,10 @@ const View2 = ({ data, isActive }: View2Props) => {
               domain={[0, yLeftMax]}
               ticks={yLeftTicks}
               tickFormatter={formatCompact}
-              width={60}
+              width={56}
+              tick={{ fontSize: 11 }}
+              tickLine={false}
+              axisLine={false}
             />
             <YAxis
               yAxisId="right"
@@ -210,17 +207,20 @@ const View2 = ({ data, isActive }: View2Props) => {
               domain={[yRightMin, yRightMax]}
               ticks={yRightTicks}
               tickFormatter={formatCompact}
-              width={60}
+              width={56}
+              tick={{ fontSize: 11 }}
+              tickLine={false}
+              axisLine={false}
             />
-            <Tooltip content={<CustomChartTooltip currentYear={currentYear} />} cursor={false} />
+            <Tooltip content={<CustomChartTooltip currentYear={currentYear} />} cursor={{ fill: 'var(--bg-hover)' }} />
             <Legend content={<TrafficAndDelayLegend currentYear={currentYear} previousYear={previousYear} />} />
 
-            <Bar yAxisId="left" dataKey={`Délai ${currentYear}`} fill="#3b82f6" />
-            <Bar yAxisId="left" dataKey={`Délai ${previousYear}`} fill="#93c5fd" />
+            <Bar yAxisId="left" dataKey={`Délai ${currentYear}`} fill={CAUSE_COLORS.capacity} radius={[4, 4, 0, 0]} maxBarSize={28} />
+            <Bar yAxisId="left" dataKey={`Délai ${previousYear}`} fill={CAUSE_COLORS_PREV.capacity} radius={[4, 4, 0, 0]} maxBarSize={28} />
             <Line yAxisId="right" type="monotone" dataKey={`Vols ${currentYear}`}
-              stroke="var(--line-current)" dot={false} strokeWidth={2.5} />
+              stroke="var(--line-current)" dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--bg-card)' }} strokeWidth={2.5} />
             <Line yAxisId="right" type="monotone" dataKey={`Vols ${previousYear}`}
-              stroke="var(--line-previous)" dot={false} strokeWidth={2} strokeDasharray="5 5" />
+              stroke="var(--line-previous)" dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--bg-card)' }} strokeWidth={2} strokeDasharray="5 5" />
           </ComposedChart>
         </ResponsiveContainer>
       </div>

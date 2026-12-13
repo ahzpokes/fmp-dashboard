@@ -358,13 +358,13 @@ const View4 = ({ data, isActive }: View4Props) => {
     const bg = isPositive ? 'var(--status-positive-bg)' : 'var(--status-negative-bg)';
     const arrow = pct >= 0 ? 'M5 10l7-7m0 0l7 7m-7-7v18' : 'M19 14l-7 7m0 0l-7-7m7 7V3';
     return (
-      <div className="flex items-center gap-1 mt-1 text-xs font-semibold px-2 py-0.5 rounded w-fit"
+      <div className="status-pill mt-1.5 w-fit"
         style={{ color, backgroundColor: bg }}>
         <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={arrow} />
         </svg>
-        {pct >= 0 ? '+' : ''}{pct.toFixed(2)}%
-        <span className="theme-text-muted font-normal ml-1">vs {prevLabel}</span>
+        <span>{pct >= 0 ? '+' : ''}{pct.toFixed(2)}%</span>
+        <span className="theme-text-muted font-normal ml-0.5">vs {prevLabel}</span>
       </div>
     );
   };
@@ -379,12 +379,8 @@ const View4 = ({ data, isActive }: View4Props) => {
             <select
               value={selectedWeek}
               onChange={(e) => setSelectedWeek(Number(e.target.value))}
-              className="font-bold rounded px-3 py-1 focus:outline-none focus:ring-2 focus:ring-amber-500"
-              style={{
-                backgroundColor: 'var(--bg-card-alt)',
-                color: 'var(--accent-amber)',
-                border: '1px solid var(--border-color)',
-              }}
+              className="control-surface font-bold px-3 py-1 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 cursor-pointer"
+              style={{ color: 'var(--accent-amber)' }}
             >
               {availableWeeks.map(w => (<option key={w} value={w}>Semaine {w}</option>))}
             </select>
@@ -435,10 +431,37 @@ const View4 = ({ data, isActive }: View4Props) => {
               </span>
             </>
           )}
-          {' · '}
+          <span className="border-l h-3 mx-2 inline-block align-middle" style={{ borderColor: 'var(--border-color)' }} />
           <span className="theme-text-muted">
             Données jusqu’au <strong style={{ color: 'var(--accent-amber)' }}>{lastDayName}</strong>
           </span>
+        </div>
+      </div>
+
+      {/* ─── KPI cards ─── */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="theme-card p-5 rounded-lg">
+          <div className="text-xs font-medium theme-text-muted mb-2">Vols sur la Semaine</div>
+          <div className="text-3xl font-bold tracking-tight tabular-nums text-primary">
+            {kpis.flights.toLocaleString('fr-FR')}
+          </div>
+          <KpiBadge pct={kpis.flightsPct} invertColors={false} />
+        </div>
+        <div className="theme-card p-5 rounded-lg">
+          <div className="text-xs font-medium theme-text-muted mb-2">Délai Semaine</div>
+          <div className="text-3xl font-bold tracking-tight tabular-nums text-primary">
+            {kpis.totalDelay.toLocaleString('fr-FR')}
+            <span className="text-sm font-normal theme-text-muted ml-1">min</span>
+          </div>
+          <KpiBadge pct={kpis.delayPct} invertColors={true} />
+        </div>
+        <div className="theme-card p-5 rounded-lg">
+          <div className="text-xs font-medium theme-text-muted mb-2">Délai Moyen / Vol</div>
+          <div className="text-3xl font-bold tracking-tight tabular-nums text-primary">
+            {kpis.avgDelay.toFixed(2)}
+            <span className="text-sm font-normal theme-text-muted ml-1">min</span>
+          </div>
+          <KpiBadge pct={kpis.avgDelayPct} invertColors={true} />
         </div>
       </div>
 
@@ -470,18 +493,18 @@ const View4 = ({ data, isActive }: View4Props) => {
           </div>
           <div style={{ width: '100%', height: 340 }}>
             <ResponsiveContainer>
-              <ComposedChart data={dailyChartData} barCategoryGap="20%" barGap={0}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
-                <XAxis dataKey="day" stroke="var(--text-muted)" />
-                <YAxis yAxisId="left" stroke="var(--text-muted)" domain={[0, yLeftMax]} ticks={yLeftTicks} />
-                <YAxis yAxisId="right" orientation="right" stroke="var(--text-muted)" domain={[yRightMin, yRightMax]} ticks={yRightTicks} />
+              <ComposedChart data={dailyChartData} barCategoryGap="20%" barGap={2}>
+                <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
+                <XAxis dataKey="day" stroke="var(--text-muted)" tick={{ fontSize: 11 }} tickLine={false} axisLine={{ stroke: 'var(--border-color)' }} />
+                <YAxis yAxisId="left" stroke="var(--text-muted)" domain={[0, yLeftMax]} ticks={yLeftTicks} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={48} />
+                <YAxis yAxisId="right" orientation="right" stroke="var(--text-muted)" domain={[yRightMin, yRightMax]} ticks={yRightTicks} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={52} />
                 <Tooltip
                   content={
                     prevIsN1
                       ? <TooltipN1 currentYear={currentYear} previousYear={previousYear} />
                       : <TooltipS1 prevLabel={prevLabel} />
                   }
-                  cursor={false}
+                  cursor={{ fill: 'var(--bg-hover)' }}
                 />
                 <Legend
                   content={
@@ -497,22 +520,22 @@ const View4 = ({ data, isActive }: View4Props) => {
 
                 {showBars && prevIsN1 && (
                   <>
-                    <Bar yAxisId="left" dataKey="Total S" fill={N_COLOR} />
-                    <Bar yAxisId="left" dataKey="Total S-1" fill={N1_COLOR} />
+                    <Bar yAxisId="left" dataKey="Total S" fill={N_COLOR} radius={[4, 4, 0, 0]} maxBarSize={28} />
+                    <Bar yAxisId="left" dataKey="Total S-1" fill={N1_COLOR} radius={[4, 4, 0, 0]} maxBarSize={28} />
                   </>
                 )}
 
                 {showBars && !prevIsN1 && (
                   <>
-                    <Bar yAxisId="left" dataKey="Capacity S" stackId="S" fill={CAUSE_COLORS.capacity} />
-                    <Bar yAxisId="left" dataKey="Weather S" stackId="S" fill={CAUSE_COLORS.weather} />
-                    <Bar yAxisId="left" dataKey="Other S" stackId="S" fill={CAUSE_COLORS.other} />
-                    <Bar yAxisId="left" dataKey="Disruption S" stackId="S" fill={CAUSE_COLORS.disruption} />
+                    <Bar yAxisId="left" dataKey="Capacity S" stackId="S" fill={CAUSE_COLORS.capacity} maxBarSize={26} />
+                    <Bar yAxisId="left" dataKey="Weather S" stackId="S" fill={CAUSE_COLORS.weather} maxBarSize={26} />
+                    <Bar yAxisId="left" dataKey="Other S" stackId="S" fill={CAUSE_COLORS.other} maxBarSize={26} />
+                    <Bar yAxisId="left" dataKey="Disruption S" stackId="S" fill={CAUSE_COLORS.disruption} radius={[4, 4, 0, 0]} maxBarSize={26} />
 
-                    <Bar yAxisId="left" dataKey="Capacity S-1" stackId="S1" fill={CAUSE_COLORS_PREV.capacity} />
-                    <Bar yAxisId="left" dataKey="Weather S-1" stackId="S1" fill={CAUSE_COLORS_PREV.weather} />
-                    <Bar yAxisId="left" dataKey="Other S-1" stackId="S1" fill={CAUSE_COLORS_PREV.other} />
-                    <Bar yAxisId="left" dataKey="Disruption S-1" stackId="S1" fill={CAUSE_COLORS_PREV.disruption} />
+                    <Bar yAxisId="left" dataKey="Capacity S-1" stackId="S1" fill={CAUSE_COLORS_PREV.capacity} maxBarSize={26} />
+                    <Bar yAxisId="left" dataKey="Weather S-1" stackId="S1" fill={CAUSE_COLORS_PREV.weather} maxBarSize={26} />
+                    <Bar yAxisId="left" dataKey="Other S-1" stackId="S1" fill={CAUSE_COLORS_PREV.other} maxBarSize={26} />
+                    <Bar yAxisId="left" dataKey="Disruption S-1" stackId="S1" fill={CAUSE_COLORS_PREV.disruption} radius={[4, 4, 0, 0]} maxBarSize={26} />
                   </>
                 )}
 
@@ -521,10 +544,11 @@ const View4 = ({ data, isActive }: View4Props) => {
                     <Line yAxisId="right" type="monotone" dataKey="Vols S"
                       stroke="var(--line-current)" strokeWidth={3}
                       dot={{ r: 3.5, fill: 'var(--line-current)', strokeWidth: 0 }}
+                      activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--bg-card)' }}
                       connectNulls={false} />
                     <Line yAxisId="right" type="monotone" dataKey="Vols S-1"
                       stroke="var(--line-previous)" strokeDasharray="5 5" strokeWidth={1.5}
-                      dot={false} connectNulls={false} />
+                      dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--bg-card)' }} connectNulls={false} />
                   </>
                 )}
 
@@ -613,16 +637,21 @@ const View4 = ({ data, isActive }: View4Props) => {
                     barCategoryGap="30%"
                     margin={{ top: 20, right: 20, left: 20, bottom: 20 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" horizontal={false} />
+                    <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" horizontal={false} />
                     <XAxis
                       type="number" domain={[0, 100]} stroke="var(--text-muted)"
                       ticks={[0, 25, 50, 75, 100]}
                       tickFormatter={(v) => `${v}%`}
+                      tick={{ fontSize: 11 }}
+                      tickLine={false}
+                      axisLine={{ stroke: 'var(--border-color)' }}
                     />
                     <YAxis
                       type="category" dataKey="name" stroke="var(--text-muted)"
-                      tick={{ fontSize: 13, fontWeight: 'bold' }}
-                      width={100}
+                      tick={{ fontSize: 12, fontWeight: 600 }}
+                      tickLine={false}
+                      axisLine={false}
+                      width={96}
                     />
                     <Tooltip
                       cursor={{ fill: 'var(--bg-hover)' }}
@@ -634,43 +663,16 @@ const View4 = ({ data, isActive }: View4Props) => {
                       }}
                       formatter={(value) => `${value}%`}
                     />
-                    <Legend />
+                    <Legend wrapperStyle={{ fontSize: 12 }} />
                     <Bar dataKey="Capacity" stackId="a" fill={CAUSE_COLORS.capacity} name="Capacity/Staffing" />
                     <Bar dataKey="Weather" stackId="a" fill={CAUSE_COLORS.weather} name="Weather" />
                     <Bar dataKey="Other" stackId="a" fill={CAUSE_COLORS.other} name="Other" />
-                    <Bar dataKey="Disruption" stackId="a" fill={CAUSE_COLORS.disruption} name="Disruption" />
+                    <Bar dataKey="Disruption" stackId="a" fill={CAUSE_COLORS.disruption} name="Disruption" radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </>
           )}
-        </div>
-      </div>
-
-      {/* ─── KPI cards ─── */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="theme-card p-5 rounded-lg">
-          <div className="text-xs font-medium theme-text-muted mb-2">Vols sur la Semaine</div>
-          <div className="text-3xl font-bold tracking-tight tabular-nums text-primary">
-            {kpis.flights.toLocaleString('fr-FR')}
-          </div>
-          <KpiBadge pct={kpis.flightsPct} invertColors={false} />
-        </div>
-        <div className="theme-card p-5 rounded-lg">
-          <div className="text-xs font-medium theme-text-muted mb-2">Délai Semaine</div>
-          <div className="text-3xl font-bold tracking-tight tabular-nums text-primary">
-            {kpis.totalDelay.toLocaleString('fr-FR')}
-            <span className="text-sm font-normal theme-text-muted ml-1">min</span>
-          </div>
-          <KpiBadge pct={kpis.delayPct} invertColors={true} />
-        </div>
-        <div className="theme-card p-5 rounded-lg">
-          <div className="text-xs font-medium theme-text-muted mb-2">Délai Moyen / Vol</div>
-          <div className="text-3xl font-bold tracking-tight tabular-nums text-primary">
-            {kpis.avgDelay.toFixed(2)}
-            <span className="text-sm font-normal theme-text-muted ml-1">min</span>
-          </div>
-          <KpiBadge pct={kpis.avgDelayPct} invertColors={true} />
         </div>
       </div>
     </div>

@@ -12,8 +12,8 @@ const formatNumber = (value: number | undefined | null): string => {
 };
 
 // Couleurs de l'écartogramme
-const COLOR_BETTER = '#10b981'; // vert : N sous N-1 (mieux)
-const COLOR_WORSE = '#ef4444';  // rouge : N au-dessus de N-1 (moins bien)
+const COLOR_BETTER = 'var(--status-positive)'; // vert : N sous N-1 (mieux)
+const COLOR_WORSE = 'var(--status-negative)';  // rouge : N au-dessus de N-1 (moins bien)
 
 // Tooltip pour l'écartogramme
 interface GapTooltipProps {
@@ -34,26 +34,26 @@ const GapTooltip = ({ active, payload }: GapTooltipProps) => {
 
   return (
     <div className="tooltip">
-      <div className="divider-x">
+      <div className="tooltip-title">
         Semaine {data.week}
       </div>
       <div className="grid-2-auto">
-        <span className="text-accent-amber">{currentYear}</span>
+        <span className="text-accent-amber font-medium">{currentYear}</span>
         <span className="text-right tabular-nums">
           {data.delayN !== null ? `${data.delayN.toFixed(2)} min` : 'N/A'}
         </span>
-        <span className="text-accent-cyan">{previousYear}</span>
+        <span className="text-accent-cyan font-medium">{previousYear}</span>
         <span className="text-right tabular-nums" style={{ opacity: 0.8 }}>
           {data.delayN1 !== null ? `${data.delayN1.toFixed(2)} min` : 'N/A'}
         </span>
         <div className="divider-y" style={{ gridColumn: 'span 2' }} />
-        <span className="font-bold" style={{ color }}>Écart</span>
+        <span className="font-semibold" style={{ color }}>Écart</span>
         <span className="text-right font-bold tabular-nums" style={{ color }}>
           {data.gapPct >= 0 ? '+' : ''}{data.gapPct.toFixed(1)}%
         </span>
       </div>
-      <div style={{ marginTop: 6, fontSize: 11, color, fontStyle: 'italic' }}>
-        {isBetter ? '✓ Mieux que ' + previousYear : '✗ Moins bien que ' + previousYear}
+      <div className="mt-2 text-xs font-medium" style={{ color }}>
+        {isBetter ? `Mieux que ${previousYear}` : `Moins bien que ${previousYear}`}
       </div>
     </div>
   );
@@ -156,13 +156,13 @@ const View1 = ({ data, isActive }: View1Props) => {
                 Écart (%) de {currentYear} par rapport à {previousYear}
               </p>
             </div>
-            <div className="flex gap-3 text-xs theme-text-secondary">
-              <span className="flex items-center gap-1">
-                <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: COLOR_BETTER }} />
+            <div className="flex items-center gap-3 text-xs theme-text-secondary">
+              <span className="legend-chip">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLOR_BETTER }} />
                 Mieux que {previousYear}
               </span>
-              <span className="flex items-center gap-1">
-                <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: COLOR_WORSE }} />
+              <span className="legend-chip">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLOR_WORSE }} />
                 Moins bien
               </span>
             </div>
@@ -170,8 +170,8 @@ const View1 = ({ data, isActive }: View1Props) => {
 
           <div style={{ width: '100%', height: 380 }}>
             <ResponsiveContainer>
-              <BarChart data={gapData} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
+              <BarChart data={gapData} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
+                <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
                 <XAxis
                   dataKey="week"
                   stroke="var(--text-muted)"
@@ -180,6 +180,8 @@ const View1 = ({ data, isActive }: View1Props) => {
                   ticks={Array.from({ length: lastWeekWithData }, (_, i) => i + 1)}
                   interval={Math.max(0, Math.floor(lastWeekWithData / 15) - 1)}
                   tick={{ fontSize: 11 }}
+                  tickLine={false}
+                  axisLine={{ stroke: 'var(--border-color)' }}
                 />
                 <YAxis
                   stroke="var(--text-muted)"
@@ -187,11 +189,14 @@ const View1 = ({ data, isActive }: View1Props) => {
                   ticks={[-yBound, -yBound / 2, 0, yBound / 2, yBound]}
                   tickFormatter={(v) => `${v}%`}
                   width={50}
+                  tick={{ fontSize: 11 }}
+                  tickLine={false}
+                  axisLine={false}
                 />
                 <Tooltip content={<GapTooltip />} cursor={{ fill: 'var(--bg-hover)' }} />
-                <ReferenceLine y={0} stroke="var(--text-muted)" strokeWidth={1} />
+                <ReferenceLine y={0} stroke="var(--border-color)" strokeWidth={1.5} />
 
-                <Bar dataKey="gapPct" radius={[3, 3, 0, 0]}>
+                <Bar dataKey="gapPct" radius={[4, 4, 0, 0]} maxBarSize={24}>
                   {gapData.map((entry, index) => (
                     <Cell
                       key={`cell-${index}`}

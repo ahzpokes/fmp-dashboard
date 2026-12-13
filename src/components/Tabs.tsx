@@ -1,4 +1,4 @@
-import React, { useState, ReactNode } from 'react';
+import React, { useState, useEffect, ReactNode } from 'react';
 import { getDefaultDataIsoYear } from '../utils/dataHelpers';
 
 interface TabsProps {
@@ -7,8 +7,71 @@ interface TabsProps {
   currentYear?: number;
 }
 
+const VALID_TABS = new Set(['view1', 'view2', 'view3', 'view4', 'view5']);
+
+const TabIcon = ({ id }: { id: string }) => {
+  switch (id) {
+    case 'view1':
+      return (
+        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M4 13h4l3-7 4 12 2-5h3" />
+        </svg>
+      );
+    case 'view2':
+      return (
+        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M3 3v18h18M7 16v-4m4 4V8m4 8v-6m4 6V5" />
+        </svg>
+      );
+    case 'view3':
+      return (
+        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+        </svg>
+      );
+    case 'view4':
+      return (
+        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+      );
+    default:
+      return (
+        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+      );
+  }
+};
+
 const Tabs = ({ children, showDsnaTab = true, currentYear: propYear }: TabsProps) => {
-  const [activeTab, setActiveTab] = useState('view1');
+  const [activeTab, setActiveTab] = useState<string>(() => {
+    const param = new URLSearchParams(window.location.search).get('tab');
+    if (param && VALID_TABS.has(param) && (showDsnaTab || param !== 'view5')) {
+      return param;
+    }
+    return 'view1';
+  });
+
+  useEffect(() => {
+    if (!showDsnaTab && activeTab === 'view5') {
+      setActiveTab('view1');
+    }
+  }, [showDsnaTab, activeTab]);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (activeTab === 'view1') {
+      url.searchParams.delete('tab');
+    } else {
+      url.searchParams.set('tab', activeTab);
+    }
+    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+    if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== nextUrl) {
+      window.history.replaceState({}, '', nextUrl);
+    }
+  }, [activeTab]);
 
   const currentYear = propYear ?? getDefaultDataIsoYear();
   const previousYear = currentYear - 1;
@@ -26,18 +89,26 @@ const Tabs = ({ children, showDsnaTab = true, currentYear: propYear }: TabsProps
 
   return (
     <>
-      <div className="flex border-b mb-6 gap-2 overflow-x-auto"
-        style={{ borderColor: 'var(--border-color)' }}>
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`tab-btn px-4 py-2 font-medium text-sm whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500
-              ${activeTab === tab.id ? 'tab-btn-active font-semibold' : ''}`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="mb-6">
+        <div className="tabs-bar" role="tablist" aria-label="Vues du tableau de bord">
+          {tabs.map((tab) => {
+            const isSelected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => setActiveTab(tab.id)}
+                className={`tab-pill focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                  isSelected ? 'tab-pill-active' : ''
+                }`}
+              >
+                <TabIcon id={tab.id} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
       <div>
         {visibleChildren.map((child, index) => {

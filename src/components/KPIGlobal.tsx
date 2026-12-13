@@ -13,13 +13,13 @@ const TrendBadge = ({ pct, invertColors = false }: TrendBadgeProps) => {
   const arrow = pct >= 0 ? 'M5 10l7-7m0 0l7 7m-7-7v18' : 'M19 14l-7 7m0 0l-7-7m7 7V3';
 
   return (
-    <div className="flex items-center gap-1 mt-1 text-xs font-semibold px-2 py-0.5 rounded w-fit"
+    <div className="status-pill mt-1.5 w-fit"
       style={{ color, backgroundColor: bg }}>
       <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={arrow} />
       </svg>
-      {pct >= 0 ? '+' : ''}{pct.toFixed(2)}%
-      <span className="theme-text-muted font-normal ml-1">vs N-1</span>
+      <span>{pct >= 0 ? '+' : ''}{pct.toFixed(2)}%</span>
+      <span className="theme-text-muted font-normal ml-0.5">vs N-1</span>
     </div>
   );
 };
