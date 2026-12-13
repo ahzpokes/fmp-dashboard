@@ -37,11 +37,30 @@ interface ColoredCrnaTickProps {
   x?: number;
   y?: number;
   payload?: { value: string };
+  isMobile?: boolean;
 }
 
-const ColoredCrnaTick = ({ x = 0, y = 0, payload }: ColoredCrnaTickProps) => {
+const ColoredCrnaTick = ({ x = 0, y = 0, payload, isMobile = false }: ColoredCrnaTickProps) => {
   if (!payload) return null;
   const color = CRNA_COLORS[payload.value] || 'var(--text-muted)';
+  if (isMobile) {
+    return (
+      <g transform={`translate(${x},${y})`}>
+        <text
+          x={0}
+          y={0}
+          dy={12}
+          textAnchor="end"
+          fill={color}
+          fontSize={10}
+          fontWeight={700}
+          transform="rotate(-30)"
+        >
+          {payload.value}
+        </text>
+      </g>
+    );
+  }
   return (
     <text
       x={x}
@@ -49,23 +68,6 @@ const ColoredCrnaTick = ({ x = 0, y = 0, payload }: ColoredCrnaTickProps) => {
       textAnchor="middle"
       fill={color}
       fontSize={12}
-      fontWeight={700}
-    >
-      {payload.value}
-    </text>
-  );
-};
-
-const ColoredCrnaYTick = ({ x = 0, y = 0, payload }: ColoredCrnaTickProps) => {
-  if (!payload) return null;
-  const color = CRNA_COLORS[payload.value] || 'var(--text-muted)';
-  return (
-    <text
-      x={x - 6}
-      y={y + 4}
-      textAnchor="end"
-      fill={color}
-      fontSize={11}
       fontWeight={700}
     >
       {payload.value}
@@ -333,123 +335,74 @@ const View5 = ({ data, isActive }: View5Props) => {
 
         <div style={{ width: '100%', height: isMobile ? 310 : 340 }}>
           <ResponsiveContainer>
-            {isMobile ? (
-              <BarChart
-                data={delayChartData}
-                layout="vertical"
-                barCategoryGap="22%"
-                barGap={3}
-                margin={{ top: 8, right: 16, left: 4, bottom: 8 }}
-              >
-                <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" horizontal={false} />
-                <XAxis
-                  type="number"
-                  stroke="var(--text-muted)"
-                  domain={[0, delayYMax]}
-                  tickFormatter={(v) => `${v.toFixed(1)}`}
-                  tick={{ fontSize: 11 }}
-                  tickLine={false}
-                  axisLine={{ stroke: 'var(--border-color)' }}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  tick={<ColoredCrnaYTick />}
-                  interval={0}
-                  width={82}
-                  tickLine={false}
-                  axisLine={false}
-                />
-                <Tooltip content={<DelayBarTooltip currentYear={currentYear} />} cursor={{ fill: 'var(--bg-hover)' }} />
-                <Legend
-                  content={() => (
-                    <div className="legend-bar">
-                      <span className="legend-chip">
-                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLOR_N }} />
-                        Délai moyen {currentYear}
-                      </span>
-                      <span className="legend-chip">
-                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLOR_N1 }} />
-                        Délai moyen {previousYear}
-                      </span>
-                    </div>
-                  )}
-                />
-                <Bar
-                  dataKey={`delayAvg_${currentYear}`}
-                  fill={COLOR_N}
-                  barSize={12}
-                  radius={[0, 4, 4, 0]}
-                />
-                <Bar
-                  dataKey={`delayAvg_${previousYear}`}
-                  fill={COLOR_N1}
-                  barSize={12}
-                  radius={[0, 4, 4, 0]}
-                />
-              </BarChart>
-            ) : (
-              <BarChart
-                data={delayChartData}
-                barCategoryGap="25%"
-                barGap={4}
-                margin={{ top: 20, right: 20, left: 20, bottom: 20 }}
-              >
-                <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
-                <XAxis
-                  dataKey="name"
-                  tick={<ColoredCrnaTick />}
-                  interval={0}
-                  height={50}
-                  tickLine={false}
-                  axisLine={{ stroke: 'var(--border-color)' }}
-                />
-                <YAxis
-                  stroke="var(--text-muted)"
-                  domain={[0, delayYMax]}
-                  tickFormatter={(v) => `${v.toFixed(1)}`}
-                  width={56}
-                  tick={{ fontSize: 11 }}
-                  tickLine={false}
-                  axisLine={false}
-                  label={{
-                    value: 'min / vol',
-                    angle: -90,
-                    position: 'insideLeft',
-                    fill: 'var(--text-muted)',
-                    fontSize: 11,
-                    style: { textAnchor: 'middle' },
-                  }}
-                />
-                <Tooltip content={<DelayBarTooltip currentYear={currentYear} />} cursor={{ fill: 'var(--bg-hover)' }} />
-                <Legend
-                  content={() => (
-                    <div className="legend-bar">
-                      <span className="legend-chip">
-                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLOR_N }} />
-                        Délai moyen {currentYear}
-                      </span>
-                      <span className="legend-chip">
-                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLOR_N1 }} />
-                        Délai moyen {previousYear}
-                      </span>
-                    </div>
-                  )}
-                />
-                <Bar
-                  dataKey={`delayAvg_${currentYear}`}
-                  fill={COLOR_N}
-                  barSize={40}
-                  radius={[4, 4, 0, 0]}
-                />
-                <Bar
-                  dataKey={`delayAvg_${previousYear}`}
-                  fill={COLOR_N1}
-                  barSize={40}
-                  radius={[4, 4, 0, 0]}
-                />
-              </BarChart>
-            )}
+            <BarChart
+              data={delayChartData}
+              barCategoryGap={isMobile ? '18%' : '25%'}
+              barGap={isMobile ? 3 : 4}
+              margin={
+                isMobile
+                  ? { top: 12, right: 8, left: 8, bottom: 24 }
+                  : { top: 20, right: 20, left: 20, bottom: 20 }
+              }
+            >
+              <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
+              <XAxis
+                dataKey="name"
+                tick={<ColoredCrnaTick isMobile={isMobile} />}
+                interval={0}
+                height={isMobile ? 64 : 50}
+                tickLine={false}
+                axisLine={{ stroke: 'var(--border-color)' }}
+              />
+              <YAxis
+                stroke="var(--text-muted)"
+                domain={[0, delayYMax]}
+                tickFormatter={(v) => `${v.toFixed(1)}`}
+                width={isMobile ? 40 : 56}
+                tick={{ fontSize: 11 }}
+                tickLine={false}
+                axisLine={false}
+                label={
+                  isMobile
+                    ? undefined
+                    : {
+                        value: 'min / vol',
+                        angle: -90,
+                        position: 'insideLeft',
+                        fill: 'var(--text-muted)',
+                        fontSize: 11,
+                        style: { textAnchor: 'middle' },
+                      }
+                }
+              />
+              <Tooltip content={<DelayBarTooltip currentYear={currentYear} />} cursor={{ fill: 'var(--bg-hover)' }} />
+              <Legend
+                content={() => (
+                  <div className="legend-bar">
+                    <span className="legend-chip">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLOR_N }} />
+                      Délai moyen {currentYear}
+                    </span>
+                    <span className="legend-chip">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLOR_N1 }} />
+                      Délai moyen {previousYear}
+                    </span>
+                  </div>
+                )}
+              />
+              <Bar
+                dataKey={`delayAvg_${currentYear}`}
+                fill={COLOR_N}
+                barSize={isMobile ? 14 : 40}
+                radius={[4, 4, 0, 0]}
+              />
+              <Bar
+                dataKey={`delayAvg_${previousYear}`}
+                fill={COLOR_N1}
+                barSize={isMobile ? 14 : 40}
+                radius={[4, 4, 0, 0]}
+              />
+            </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
