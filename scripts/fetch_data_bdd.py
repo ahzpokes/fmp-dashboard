@@ -13,9 +13,9 @@ Fonctionnement en deux modes selon le contrôle d'intégrité sur les 5 ACC fran
      est insérée (si valide), sans mise à jour des colonnes N-1 tant que le test
      global des vols à 0 n'est pas repassé au vert.
 
-Note : les colonnes prev_year sont TEMPORAIRES. Elles seront supprimées
-fin 2027 quand la BDD aura 2 années complètes et que la comparaison
-N-1 pourra se faire par JOIN.
+Note : les colonnes prev_year sont conservées en secours (notamment pour
+l'historique 2025 et les éventuelles journées manquantes), tandis que le
+dashboard privilégie les vraies lignes N-1 dès qu'elles existent en base.
 """
 
 import io
@@ -185,9 +185,10 @@ def build_rows(traffic_df: pd.DataFrame, delays_df: pd.DataFrame) -> tuple[list[
     """
     cal_year_col = "CalYear" if "CalYear" in traffic_df.columns else "Year"
     current_cal_year = int(traffic_df[cal_year_col].max())
-    print(f"   📅 Année civile courante détectée : {current_cal_year}")
+    cutoff = pd.Timestamp(year=current_cal_year - 1, month=12, day=15)
+    print(f"   📅 Année civile courante détectée : {current_cal_year} (fenêtre depuis {cutoff.date()})")
 
-    traffic_curr = traffic_df[traffic_df[cal_year_col] == current_cal_year].copy()
+    traffic_curr = traffic_df[traffic_df["Day"] >= cutoff].copy()
     traffic_curr = traffic_curr.drop_duplicates(subset=["Entity", "Day"])
 
     merged = traffic_curr.merge(delays_df, on=["Entity", "Day"], how="left")

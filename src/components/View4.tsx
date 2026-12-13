@@ -207,6 +207,8 @@ const View4 = ({ data, isActive }: View4Props) => {
   }
 
   const datesS = weekData.dates || [];
+  const hasRealPrevCauses = !prevIsN1 || weekData.delaysPreviousYear?.isEstimated === false;
+  const useTotalOnlyPrev = prevIsN1 && !hasRealPrevCauses;
 
   // Dates de la semaine N-1 : on décale les dates de S d'un an en arrière.
   // Approximation : les dates civiles de la "même semaine" N-1 ne
@@ -237,7 +239,7 @@ const View4 = ({ data, isActive }: View4Props) => {
       datesS, datesS1,
     };
 
-    if (prevIsN1) {
+    if (useTotalOnlyPrev) {
       return {
         ...base,
         'Total S': totalSDay,
@@ -263,7 +265,7 @@ const View4 = ({ data, isActive }: View4Props) => {
   const maxDelay = Math.max(
     1,
     ...validData.map(d => {
-      if (prevIsN1) return Math.max((d as any)['Total S'] || 0, (d as any)['Total S-1'] || 0);
+      if (useTotalOnlyPrev) return Math.max((d as any)['Total S'] || 0, (d as any)['Total S-1'] || 0);
       return Math.max(
         ((d as any)['Capacity S'] || 0) + ((d as any)['Weather S'] || 0) + ((d as any)['Other S'] || 0) + ((d as any)['Disruption S'] || 0),
         ((d as any)['Capacity S-1'] || 0) + ((d as any)['Weather S-1'] || 0) + ((d as any)['Other S-1'] || 0) + ((d as any)['Disruption S-1'] || 0)
@@ -317,17 +319,17 @@ const View4 = ({ data, isActive }: View4Props) => {
   const grandTotalS = Object.values(totalsS).reduce((a, b) => a + b, 0) || 1;
   const grandTotalS1 = Object.values(totalsS1).reduce((a, b) => a + b, 0) || 1;
 
-  // Chart "Répartition des Causes (%)" (mode S-1 uniquement)
+  // Chart "Répartition des Causes (%)" (S-1 ou N-1 si causes réelles disponibles)
   const causesChartData = [
     {
-      name: `S${selectedWeek - 1}`,
+      name: prevIsN1 ? `${previousYear}` : `S${selectedWeek - 1}`,
       Capacity: Math.round((totalsS1.capacity / grandTotalS1) * 100),
       Weather: Math.round((totalsS1.weather / grandTotalS1) * 100),
       Other: Math.round((totalsS1.other / grandTotalS1) * 100),
       Disruption: Math.round((totalsS1.disruption / grandTotalS1) * 100),
     },
     {
-      name: `S${selectedWeek}`,
+      name: prevIsN1 ? `${currentYear}` : `S${selectedWeek}`,
       Capacity: Math.round((totalsS.capacity / grandTotalS) * 100),
       Weather: Math.round((totalsS.weather / grandTotalS) * 100),
       Other: Math.round((totalsS.other / grandTotalS) * 100),
@@ -540,9 +542,9 @@ const View4 = ({ data, isActive }: View4Props) => {
                 <YAxis yAxisId="right" orientation="right" stroke="var(--text-muted)" domain={[yRightMin, yRightMax]} ticks={yRightTicks} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={isMobile ? 42 : 52} />
                 <Tooltip
                   content={
-                    prevIsN1
+                    useTotalOnlyPrev
                       ? <TooltipN1 currentYear={currentYear} previousYear={previousYear} />
-                      : <TooltipS1 prevLabel={prevLabel} />
+                      : <TooltipS1 prevLabel={prevIsN1 ? String(previousYear) : prevLabel} />
                   }
                   cursor={{ fill: 'var(--bg-hover)' }}
                 />
@@ -552,20 +554,21 @@ const View4 = ({ data, isActive }: View4Props) => {
                       selectedWeek={selectedWeek}
                       prevLabel={prevLabel}
                       prevIsN1={prevIsN1}
+                      hasRealPrevCauses={hasRealPrevCauses}
                       currentYear={currentYear}
                       previousYear={previousYear}
                     />
                   }
                 />
 
-                {showBars && prevIsN1 && (
+                {showBars && useTotalOnlyPrev && (
                   <>
                     <Bar yAxisId="left" dataKey="Total S" fill={N_COLOR} radius={[4, 4, 0, 0]} maxBarSize={28} />
                     <Bar yAxisId="left" dataKey="Total S-1" fill={N1_COLOR} radius={[4, 4, 0, 0]} maxBarSize={28} />
                   </>
                 )}
 
-                {showBars && !prevIsN1 && (
+                {showBars && !useTotalOnlyPrev && (
                   <>
                     <Bar yAxisId="left" dataKey="Capacity S" stackId="S" fill={CAUSE_COLORS.capacity} maxBarSize={26} />
                     <Bar yAxisId="left" dataKey="Weather S" stackId="S" fill={CAUSE_COLORS.weather} maxBarSize={26} />
@@ -607,12 +610,12 @@ const View4 = ({ data, isActive }: View4Props) => {
           </div>
         </div>
 
-        {/* ─── Card de droite : causes (S-1) ou camembert de S (N-1) ─── */}
+        {/* ─── Card de droite : causes (S-1 ou N-1 réel) ou camembert de S (N-1 total seul) ─── */}
         <div className="theme-card p-5 rounded-lg xl:col-span-5">
-          {prevIsN1 ? (
+          {useTotalOnlyPrev ? (
             <>
               <h3 className="text-base font-semibold mb-1 text-center text-primary">
-                Répartition des Causes — S{selectedWeek} ({currentYear})
+                Répartition des Causes : S{selectedWeek} ({currentYear})
               </h3>
               <p className="text-xs theme-text-muted text-center mb-3">
                 Détail {previousYear} non disponible dans les sources Eurocontrol.

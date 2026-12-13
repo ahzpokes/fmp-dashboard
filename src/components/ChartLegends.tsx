@@ -199,6 +199,7 @@ interface WeeklyLegendProps {
   selectedWeek: number;
   prevLabel?: string;
   prevIsN1?: boolean;
+  hasRealPrevCauses?: boolean;
   currentYear?: number;
   previousYear?: number;
 }
@@ -207,11 +208,12 @@ export const WeeklyLegend = ({
   selectedWeek,
   prevLabel = 'S-1',
   prevIsN1 = false,
+  hasRealPrevCauses = false,
   currentYear,
   previousYear,
 }: WeeklyLegendProps) => (
   <Container>
-    {prevIsN1 ? (
+    {prevIsN1 && !hasRealPrevCauses ? (
       <>
         <Item
           color={CAUSE_COLORS.capacity}
@@ -253,11 +255,28 @@ export const WeeklyLegend = ({
         <Item color={CAUSE_COLORS.other} label="Other" />
         <Item color={CAUSE_COLORS.disruption} label="Disruption" />
         <span className="text-xs italic" style={{ color: 'var(--text-muted)' }}>
-          (atténué = {prevLabel})
+          (atténué = {prevIsN1 && previousYear ? previousYear : prevLabel})
         </span>
         <Separator />
-        <Item shape="line" color="var(--line-current)" label={`Vols S${selectedWeek}`} />
-        <Item shape="line" dashed color="var(--line-previous)" label={`Vols S${selectedWeek - 1}`} />
+        <Item
+          shape="line"
+          color="var(--line-current)"
+          label={
+            prevIsN1 && currentYear
+              ? `Vols S${selectedWeek} (${currentYear})`
+              : `Vols S${selectedWeek}`
+          }
+        />
+        <Item
+          shape="line"
+          dashed
+          color="var(--line-previous)"
+          label={
+            prevIsN1
+              ? (previousYear ? `Vols ${previousYear}` : 'Vols N-1')
+              : `Vols S${selectedWeek - 1}`
+          }
+        />
       </>
     )}
   </Container>
