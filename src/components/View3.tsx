@@ -134,6 +134,26 @@ const View3 = ({ data, isActive }: View3Props) => {
       .filter(d => d.week >= startWeek && d.week <= endWeek);
   }, [weeks, capacityStaffing, weather, other, disruption, flights, startWeek, endWeek]);
 
+  const periodSummary = useMemo(() => {
+    const sums = {
+      capacity: chartData.reduce((acc, d) => acc + d['Capacity/Staffing'], 0),
+      weather: chartData.reduce((acc, d) => acc + d['Weather'], 0),
+      other: chartData.reduce((acc, d) => acc + d['Other'], 0),
+      disruption: chartData.reduce((acc, d) => acc + d['Disruption'], 0),
+    };
+    const total = sums.capacity + sums.weather + sums.other + sums.disruption;
+    const denom = total || 1;
+    return {
+      total,
+      causes: [
+        { label: 'Capacity / Staffing', value: sums.capacity, pct: (sums.capacity / denom) * 100, color: CAUSE_COLORS.capacity },
+        { label: 'Weather', value: sums.weather, pct: (sums.weather / denom) * 100, color: CAUSE_COLORS.weather },
+        { label: 'Other', value: sums.other, pct: (sums.other / denom) * 100, color: CAUSE_COLORS.other },
+        { label: 'Disruption', value: sums.disruption, pct: (sums.disruption / denom) * 100, color: CAUSE_COLORS.disruption },
+      ],
+    };
+  }, [chartData]);
+
   // ─── Axe GAUCHE (délais, barres) : toujours à 0 ───
   const maxDelay = Math.max(
     1,
@@ -196,6 +216,34 @@ const View3 = ({ data, isActive }: View3Props) => {
         </div>
         <PeriodToggle value={period} onChange={setPeriod} />
       </div>
+
+      {/* ─── Résumé de la période sélectionnée ─── */}
+      <div className="mb-4">
+        <div className="h-2 rounded-full overflow-hidden flex gap-px mb-3" style={{ backgroundColor: 'var(--bg-card-alt)' }}>
+          {periodSummary.causes.map(c => (
+            <div
+              key={c.label}
+              style={{ width: `${c.pct}%`, backgroundColor: c.color }}
+              title={`${c.label} : ${c.pct.toFixed(1)}%`}
+            />
+          ))}
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {periodSummary.causes.map(c => (
+            <div key={c.label} className="theme-card-alt px-3 py-2 rounded-lg">
+              <div className="flex items-center gap-1.5 text-xs theme-text-secondary">
+                <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
+                <span className="truncate">{c.label}</span>
+              </div>
+              <div className="mt-1 flex items-baseline justify-between gap-2 tabular-nums">
+                <span className="text-base font-bold text-primary">{c.pct.toFixed(1)}%</span>
+                <span className="text-xs theme-text-muted">{formatNumber(c.value)} min</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div style={{ width: '100%', height: 420 }}>
         <ResponsiveContainer>
           <ComposedChart data={chartData}>
