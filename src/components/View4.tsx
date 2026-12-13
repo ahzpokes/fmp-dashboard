@@ -392,8 +392,7 @@ const View4 = ({ data, isActive }: View4Props) => {
 
           <div className="flex items-center gap-3">
             <label className="font-semibold text-sm theme-text-secondary">Comparer à :</label>
-            <div className="flex rounded-lg p-1 text-xs"
-              style={{ backgroundColor: 'var(--bg-page)', border: '1px solid var(--border-color)' }}>
+            <div className="segmented-track text-xs">
               {([
                 { id: 'S-1', label: 'S-1 (sem. préc.)' },
                 { id: 'N-1', label: 'N-1 (an préc.)' },
@@ -403,12 +402,7 @@ const View4 = ({ data, isActive }: View4Props) => {
                   <button
                     key={opt.id}
                     onClick={() => setComparisonMode(opt.id)}
-                    className="px-3 py-1 rounded-md font-semibold transition-colors"
-                    style={{
-                      backgroundColor: 'transparent',
-                      color: active ? 'var(--accent-amber)' : 'var(--text-secondary)',
-                      border: active ? '1px solid var(--accent-amber)' : '1px solid transparent',
-                    }}
+                    className={`segmented-btn ${active ? 'segmented-btn-active' : ''}`}
                   >
                     {opt.label}
                   </button>
@@ -455,8 +449,7 @@ const View4 = ({ data, isActive }: View4Props) => {
             <h3 className="text-base font-semibold text-primary">
               Trafic & Délai par Causes - Jours
             </h3>
-            <div className="flex rounded-lg p-1 text-xs"
-              style={{ backgroundColor: 'var(--bg-page)', border: '1px solid var(--border-color)' }}>
+            <div className="segmented-track text-xs">
               {[
                 { id: 'combined', label: 'Combiné' },
                 { id: 'delays', label: 'Délais' },
@@ -467,12 +460,7 @@ const View4 = ({ data, isActive }: View4Props) => {
                   <button
                     key={opt.id}
                     onClick={() => setDisplay(opt.id)}
-                    className="px-3 py-1 rounded-md font-semibold transition-colors"
-                    style={{
-                      backgroundColor: 'transparent',
-                      color: isActiveBtn ? 'var(--accent-amber)' : 'var(--text-secondary)',
-                      border: isActiveBtn ? '1px solid var(--accent-amber)' : '1px solid transparent',
-                    }}
+                    className={`segmented-btn ${isActiveBtn ? 'segmented-btn-active' : ''}`}
                   >
                     {opt.label}
                   </button>

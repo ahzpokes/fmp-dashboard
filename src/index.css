@@ -1,25 +1,32 @@
 /* Hallmark · checked: 2026-12-13 · genre: modern-minimal (inferred)
- * floor: 0 FAIL · built: the project · redesign: polish · shape: app screen · v2.0.0 */
+ * floor: 0 FAIL · built: the project · redesign: restyle · modes: light+dark · shape: app screen · v2.0.0 */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-html,
+html {
+  overflow-x: clip;
+  scrollbar-color: var(--border-color) var(--bg-page);
+}
+
 body {
   overflow-x: clip;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  caret-color: var(--accent-amber);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+::selection {
+  background-color: var(--accent-amber-soft);
+  color: var(--text-primary);
 }
 
 /* ─── Texte RADIS en mode sombre ─── */
 html.dark .radis-text,
 html.dark .radis-text-fill {
   fill: var(--radis-text-fill);
-}
-
-body {
-  background-color: var(--bg-page);
-  color: var(--text-primary);
-  font-family: var(--font-sans);
-  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 /* ─── États interactifs et accessibilité ─── */
@@ -49,23 +56,88 @@ select:disabled {
   }
 }
 
-/* ─── Classes thématiques ─── */
+/* ─── Classes thématiques et surfaces ─── */
 .theme-card {
   background-color: var(--bg-card);
   color: var(--text-primary);
   border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 .theme-card-alt {
   background-color: var(--bg-card-alt);
   color: var(--text-primary);
   border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
 }
 .theme-text-secondary { color: var(--text-secondary); }
 .theme-text-muted { color: var(--text-muted); }
 .theme-border { border-color: var(--border-color); }
 .theme-bg-page { background-color: var(--bg-page); }
 
-/* ─── Classes utilitaires pour remplacer les styles inline ─── */
+/* ─── Contrôles, onglets et sélecteurs segmentés ─── */
+.control-surface {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-control);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.control-surface:hover:not(:disabled) {
+  background-color: var(--bg-hover);
+}
+
+.segmented-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background-color: var(--bg-card-alt);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-control);
+  padding: 4px;
+}
+
+.segmented-btn {
+  padding: 4px 12px;
+  border-radius: 4px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background-color: transparent;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.segmented-btn:hover:not(.segmented-btn-active) {
+  color: var(--text-primary);
+}
+.segmented-btn-active {
+  background-color: var(--bg-card);
+  color: var(--accent-amber);
+  border-color: var(--border-color);
+  box-shadow: var(--shadow-control);
+}
+
+.tab-btn {
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.tab-btn:hover:not(.tab-btn-active) {
+  color: var(--text-primary);
+}
+.tab-btn-active {
+  color: var(--accent-amber);
+  border-bottom-color: var(--accent-amber);
+}
+
+.table-row-hover {
+  transition: background-color 0.15s ease;
+}
+.table-row-hover:hover {
+  background-color: var(--bg-hover);
+}
+
+/* ─── Classes utilitaires ─── */
 .text-accent-amber { color: var(--accent-amber); }
 .text-accent-cyan { color: var(--accent-cyan); }
 .text-primary { color: var(--text-primary); }
@@ -73,14 +145,12 @@ select:disabled {
 .tabular-nums { font-variant-numeric: tabular-nums; }
 .chart-container { width: 100%; }
 
-/* ─── Select styling ─── */
+/* ─── Select & Button styling ─── */
 .select-styled {
   background-color: var(--bg-card);
   color: var(--text-primary);
   border: 1px solid var(--border-color);
 }
-
-/* ─── Button styling ─── */
 .button-themed {
   background-color: var(--bg-card);
   border-color: var(--border-color);
@@ -91,7 +161,8 @@ select:disabled {
 .tooltip {
   background-color: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-card);
   padding: 12px 16px;
   font-size: 12px;
   color: var(--text-primary);

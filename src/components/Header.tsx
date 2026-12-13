@@ -44,7 +44,7 @@ const Header = ({
   }, [accList]);
 
   return (
-    <div className="flex flex-wrap justify-between items-center gap-4 mb-3">
+    <header className="flex flex-wrap justify-between items-center gap-4 pb-4 mb-5 border-b theme-border">
       {/* Zone gauche : logo + RADAR + select ACC */}
       <div className="flex items-center gap-4 flex-wrap min-w-0">
         <div className="flex items-center gap-3 shrink-0">
@@ -77,8 +77,8 @@ const Header = ({
           value={selectedAcc}
           onChange={(e) => setSelectedAcc(e.target.value)}
           className="
-            h-10 rounded-md px-3 text-sm font-semibold
-            theme-card theme-border text-primary
+            h-10 px-3 text-sm font-semibold
+            control-surface
             focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500
             cursor-pointer
           "
@@ -126,7 +126,13 @@ const Header = ({
         </span>
 
         {lastCompleteWeekLabel && (
-          <span className="text-xs font-semibold border-l pl-3 text-accent-amber theme-border whitespace-nowrap">
+          <span
+            className="text-xs font-semibold px-2.5 py-1 rounded-md whitespace-nowrap"
+            style={{
+              backgroundColor: 'var(--accent-amber-soft)',
+              color: 'var(--accent-amber)',
+            }}
+          >
             {lastCompleteWeekLabel}
           </span>
         )}
@@ -140,7 +146,7 @@ const Header = ({
               : 'Passer en mode sombre'
           }
           className="
-            p-2 rounded-md border transition-colors button-themed
+            p-2.5 control-surface
             focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500
           "
         >
@@ -177,7 +183,7 @@ const Header = ({
           )}
         </button>
       </div>
-    </div>
+    </header>
   );
 };
 

@@ -494,6 +494,7 @@ const View5 = ({ data, isActive }: View5Props) => {
 
                 return (
                   <tr key={stat.acc}
+                    className="table-row-hover"
                     style={{
                       borderBottom: '1px solid var(--border-subtle)',
                       backgroundColor: isFirst ? 'var(--status-positive-bg-soft)' : 'transparent',

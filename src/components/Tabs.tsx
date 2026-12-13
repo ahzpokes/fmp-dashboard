@@ -32,14 +32,8 @@ const Tabs = ({ children, showDsnaTab = true, currentYear: propYear }: TabsProps
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 font-medium text-sm border-b-2 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 transition-colors
-              ${activeTab === tab.id
-                ? 'border-amber-500'
-                : 'border-transparent'
-              }`}
-            style={{
-              color: activeTab === tab.id ? 'var(--accent-amber)' : 'var(--text-secondary)',
-            }}
+            className={`tab-btn px-4 py-2 font-medium text-sm whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500
+              ${activeTab === tab.id ? 'tab-btn-active font-semibold' : ''}`}
           >
             {tab.label}
           </button>

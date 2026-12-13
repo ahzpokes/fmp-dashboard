@@ -1,43 +1,59 @@
-/* ─── THÈME CLAIR PAR DÉFAUT ─── */
+/* ─── THÈME CLAIR PAR DÉFAUT (Salle de contrôle / Aviation technique) ─── */
 :root {
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --bg-page: #f1f5f9;
-  --bg-card: #ffffff;
-  --bg-card-alt: #f8fafc;
-  --bg-hover: #e2e8f0;
-  --border-color: #cbd5e1;
-  --border-subtle: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --accent-amber: #b45309;
-  --accent-cyan: #0e7490;
-  --line-current: #1e3a8a;
-  --line-previous: #7e22ce;
-  --radis-text-fill: #1b3a5c;
-  --status-positive: #10b981;
-  --status-positive-bg: rgba(16, 185, 129, 0.12);
-  --status-positive-bg-soft: rgba(16, 185, 129, 0.05);
-  --status-positive-bg-strong: rgba(16, 185, 129, 0.2);
-  --status-negative: #ef4444;
-  --status-negative-bg: rgba(239, 68, 68, 0.12);
+  color-scheme: light;
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --bg-page: oklch(96.4% 0.008 240);
+  --bg-card: oklch(99.0% 0.004 240);
+  --bg-card-alt: oklch(94.2% 0.010 240);
+  --bg-hover: oklch(91.5% 0.012 240);
+  --border-color: oklch(84.5% 0.014 240);
+  --border-subtle: oklch(90.5% 0.010 240);
+  --text-primary: oklch(20.5% 0.024 245);
+  --text-secondary: oklch(40.5% 0.020 242);
+  --text-muted: oklch(52.5% 0.016 240);
+  --accent-amber: oklch(57% 0.155 62);
+  --accent-amber-soft: oklch(93.5% 0.040 68);
+  --accent-cyan: oklch(48% 0.115 210);
+  --line-current: oklch(34% 0.125 252);
+  --line-previous: oklch(48% 0.145 295);
+  --radis-text-fill: oklch(31% 0.085 245);
+  --status-positive: oklch(54% 0.150 160);
+  --status-positive-bg: oklch(54% 0.150 160 / 0.12);
+  --status-positive-bg-soft: oklch(54% 0.150 160 / 0.05);
+  --status-positive-bg-strong: oklch(54% 0.150 160 / 0.18);
+  --status-negative: oklch(56% 0.195 24);
+  --status-negative-bg: oklch(56% 0.195 24 / 0.12);
   --focus-ring: var(--accent-amber);
+  --shadow-card: 0 1px 2px oklch(20% 0.02 245 / 0.05);
+  --shadow-control: 0 1px 1px oklch(20% 0.02 245 / 0.06);
+  --radius-card: 8px;
+  --radius-control: 6px;
 }
 
 /* ─── THÈME SOMBRE (activé via .dark) ─── */
 html.dark {
-  --bg-page: #242424;
-  --bg-card: #2d2d2d;
-  --bg-card-alt: #2a2a2a;
-  --bg-hover: #363636;
-  --border-color: #424242;
-  --border-subtle: #3a3a3a;
-  --text-primary: #ffffff;
-  --text-secondary: #b0b3b8;
-  --text-muted: #94a3b8;
-  --accent-amber: #f59e0b;
-  --accent-cyan: #22d3ee;
-  --line-current: #ffffff;
-  --line-previous: #a78bfa;
-  --radis-text-fill: #f1f5f9;
+  color-scheme: dark;
+  --bg-page: oklch(16.5% 0.018 242);
+  --bg-card: oklch(20.5% 0.020 242);
+  --bg-card-alt: oklch(23.8% 0.022 242);
+  --bg-hover: oklch(27.0% 0.024 242);
+  --border-color: oklch(32.5% 0.022 242);
+  --border-subtle: oklch(27.5% 0.020 242);
+  --text-primary: oklch(94.5% 0.008 240);
+  --text-secondary: oklch(77.5% 0.014 240);
+  --text-muted: oklch(64.5% 0.014 240);
+  --accent-amber: oklch(78% 0.145 72);
+  --accent-amber-soft: oklch(27% 0.045 68);
+  --accent-cyan: oklch(76% 0.125 205);
+  --line-current: oklch(94% 0.010 240);
+  --line-previous: oklch(73% 0.135 292);
+  --radis-text-fill: oklch(94.5% 0.008 240);
+  --status-positive: oklch(73% 0.145 160);
+  --status-positive-bg: oklch(73% 0.145 160 / 0.15);
+  --status-positive-bg-soft: oklch(73% 0.145 160 / 0.08);
+  --status-positive-bg-strong: oklch(73% 0.145 160 / 0.22);
+  --status-negative: oklch(70% 0.180 24);
+  --status-negative-bg: oklch(70% 0.180 24 / 0.15);
+  --shadow-card: none;
+  --shadow-control: none;
 }
