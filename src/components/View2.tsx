@@ -6,6 +6,7 @@ import { getAnnualSeries, getLastCompleteWeek, getDataIsoYear, type AccData } fr
 import { CAUSE_COLORS, CAUSE_COLORS_PREV } from '../utils/theme';
 import { TrafficAndDelayLegend } from './ChartLegends';
 import PeriodToggle, { type PeriodOption } from './PeriodToggle';
+import { useIsMobile } from '../hooks/useIsMobile';
 
 const formatNumber = (value: number | undefined | null): string => {
   if (value === undefined || value === null) return '';
@@ -71,6 +72,16 @@ const View2 = ({ data, isActive }: View2Props) => {
   const lastWeekWithData = getLastCompleteWeek(data);
 
   const [period, setPeriod] = useState<PeriodOption>('12w');
+  const isMobile = useIsMobile();
+  const [hiddenSeries, setHiddenSeries] = useState<Set<string>>(new Set());
+  const toggleSeries = (key: string) => {
+    setHiddenSeries(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (isActive) {
@@ -176,7 +187,7 @@ const View2 = ({ data, isActive }: View2Props) => {
         </div>
         <PeriodToggle value={period} onChange={setPeriod} />
       </div>
-      <div style={{ width: '100%', height: 420 }}>
+      <div style={{ width: '100%', height: isMobile ? 300 : 420 }}>
         <ResponsiveContainer>
           <ComposedChart data={chartData}>
             <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
@@ -184,7 +195,7 @@ const View2 = ({ data, isActive }: View2Props) => {
               dataKey="week"
               stroke="var(--text-muted)"
               type="category"
-              interval={tickInterval}
+              interval={isMobile ? Math.max(tickInterval, Math.floor(chartData.length / 6)) : tickInterval}
               tick={{ fontSize: 11 }}
               tickLine={false}
               axisLine={{ stroke: 'var(--border-color)' }}
@@ -195,7 +206,7 @@ const View2 = ({ data, isActive }: View2Props) => {
               domain={[0, yLeftMax]}
               ticks={yLeftTicks}
               tickFormatter={formatCompact}
-              width={56}
+              width={isMobile ? 42 : 56}
               tick={{ fontSize: 11 }}
               tickLine={false}
               axisLine={false}
@@ -207,19 +218,28 @@ const View2 = ({ data, isActive }: View2Props) => {
               domain={[yRightMin, yRightMax]}
               ticks={yRightTicks}
               tickFormatter={formatCompact}
-              width={56}
+              width={isMobile ? 42 : 56}
               tick={{ fontSize: 11 }}
               tickLine={false}
               axisLine={false}
             />
             <Tooltip content={<CustomChartTooltip currentYear={currentYear} />} cursor={{ fill: 'var(--bg-hover)' }} />
-            <Legend content={<TrafficAndDelayLegend currentYear={currentYear} previousYear={previousYear} />} />
+            <Legend
+              content={
+                <TrafficAndDelayLegend
+                  currentYear={currentYear}
+                  previousYear={previousYear}
+                  hiddenKeys={hiddenSeries}
+                  onToggle={toggleSeries}
+                />
+              }
+            />
 
-            <Bar yAxisId="left" dataKey={`Délai ${currentYear}`} fill={CAUSE_COLORS.capacity} radius={[4, 4, 0, 0]} maxBarSize={28} />
-            <Bar yAxisId="left" dataKey={`Délai ${previousYear}`} fill={CAUSE_COLORS_PREV.capacity} radius={[4, 4, 0, 0]} maxBarSize={28} />
-            <Line yAxisId="right" type="monotone" dataKey={`Vols ${currentYear}`}
+            <Bar yAxisId="left" dataKey={`Délai ${currentYear}`} hide={hiddenSeries.has(`Délai ${currentYear}`)} fill={CAUSE_COLORS.capacity} radius={[4, 4, 0, 0]} maxBarSize={28} />
+            <Bar yAxisId="left" dataKey={`Délai ${previousYear}`} hide={hiddenSeries.has(`Délai ${previousYear}`)} fill={CAUSE_COLORS_PREV.capacity} radius={[4, 4, 0, 0]} maxBarSize={28} />
+            <Line yAxisId="right" type="monotone" dataKey={`Vols ${currentYear}`} hide={hiddenSeries.has(`Vols ${currentYear}`)}
               stroke="var(--line-current)" dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--bg-card)' }} strokeWidth={2.5} />
-            <Line yAxisId="right" type="monotone" dataKey={`Vols ${previousYear}`}
+            <Line yAxisId="right" type="monotone" dataKey={`Vols ${previousYear}`} hide={hiddenSeries.has(`Vols ${previousYear}`)}
               stroke="var(--line-previous)" dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--bg-card)' }} strokeWidth={2} strokeDasharray="5 5" />
           </ComposedChart>
         </ResponsiveContainer>

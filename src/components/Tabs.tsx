@@ -1,4 +1,4 @@
-import React, { useState, useEffect, ReactNode } from 'react';
+import React, { useState, useEffect, useRef, ReactNode } from 'react';
 import { getDefaultDataIsoYear } from '../utils/dataHelpers';
 
 interface TabsProps {
@@ -75,30 +75,54 @@ const Tabs = ({ children, showDsnaTab = true, currentYear: propYear }: TabsProps
 
   const currentYear = propYear ?? getDefaultDataIsoYear();
   const previousYear = currentYear - 1;
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const mobileTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const tabs = [
-    { id: 'view1', label: 'Synthèse Globale' },
-    { id: 'view2', label: `Comparaison ${currentYear} vs ${previousYear}` },
-    { id: 'view3', label: 'Analyse des Causes' },
-    { id: 'view4', label: 'Focus Hebdomadaire' },
-    ...(showDsnaTab ? [{ id: 'view5', label: 'DSNA' }] : []),
+    { id: 'view1', label: 'Synthèse Globale', shortLabel: 'Synthèse' },
+    { id: 'view2', label: `Comparaison ${currentYear} vs ${previousYear}`, shortLabel: `${currentYear} vs ${previousYear}` },
+    { id: 'view3', label: 'Analyse des Causes', shortLabel: 'Causes' },
+    { id: 'view4', label: 'Focus Hebdomadaire', shortLabel: 'Hebdo' },
+    ...(showDsnaTab ? [{ id: 'view5', label: 'DSNA', shortLabel: 'DSNA' }] : []),
   ];
+
+  const handleTabKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    index: number,
+    refs: React.MutableRefObject<(HTMLButtonElement | null)[]>
+  ) => {
+    let nextIndex: number | null = null;
+    if (e.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = tabs.length - 1;
+
+    if (nextIndex !== null) {
+      e.preventDefault();
+      setActiveTab(tabs[nextIndex].id);
+      refs.current[nextIndex]?.focus();
+    }
+  };
 
   const childrenArray = React.Children.toArray(children).filter(Boolean);
   const visibleChildren = showDsnaTab ? childrenArray : childrenArray.slice(0, 4);
 
   return (
     <>
-      <div className="mb-6">
+      {/* Navigation tablette / desktop */}
+      <div className="hidden sm:block mb-6">
         <div className="tabs-bar" role="tablist" aria-label="Vues du tableau de bord">
-          {tabs.map((tab) => {
+          {tabs.map((tab, index) => {
             const isSelected = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
+                ref={(el) => { tabRefs.current[index] = el; }}
                 role="tab"
                 aria-selected={isSelected}
+                tabIndex={isSelected ? 0 : -1}
                 onClick={() => setActiveTab(tab.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, index, tabRefs)}
                 className={`tab-pill focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
                   isSelected ? 'tab-pill-active' : ''
                 }`}
@@ -110,6 +134,8 @@ const Tabs = ({ children, showDsnaTab = true, currentYear: propYear }: TabsProps
           })}
         </div>
       </div>
+
+      {/* Contenu des vues */}
       <div>
         {visibleChildren.map((child, index) => {
           const tabId = `view${index + 1}`;
@@ -123,6 +149,36 @@ const Tabs = ({ children, showDsnaTab = true, currentYear: propYear }: TabsProps
           );
         })}
       </div>
+
+      {/* Barre inférieure fixe mobile : icônes + libellé déplié sur l'onglet actif */}
+      <nav className="mobile-bottom-nav sm:hidden" aria-label="Navigation des vues">
+        <div className="mobile-bottom-dock" role="tablist" aria-label="Vues du tableau de bord">
+          {tabs.map((tab, index) => {
+            const isSelected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                ref={(el) => { mobileTabRefs.current[index] = el; }}
+                role="tab"
+                aria-selected={isSelected}
+                aria-label={tab.label}
+                title={tab.label}
+                tabIndex={isSelected ? 0 : -1}
+                onClick={() => setActiveTab(tab.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, index, mobileTabRefs)}
+                className={`mobile-tab-btn focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                  isSelected ? 'mobile-tab-btn-active' : ''
+                }`}
+              >
+                <TabIcon id={tab.id} />
+                {isSelected && (
+                  <span className="mobile-tab-label">{tab.shortLabel}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </>
   );
 };

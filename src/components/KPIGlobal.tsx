@@ -39,12 +39,12 @@ const KPIGlobal = ({ data }: KPIGlobalProps) => {
   const yearPct = Math.min(100, Math.round((lastWeekWithData / 52) * 100));
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
       {/* Statut / Contexte */}
-      <div className="theme-card p-5 rounded-lg flex flex-col justify-between">
+      <div className="theme-card p-4 sm:p-5 rounded-lg flex flex-col justify-between">
         <div>
           <div className="text-xs font-medium theme-text-muted mb-2">Statut des Données</div>
-          <div className="text-2xl font-bold text-accent-amber">
+          <div className="text-lg sm:text-2xl font-bold text-accent-amber">
             Semaine {lastWeekWithData} complète
           </div>
           <div className="text-xs theme-text-muted mt-1">Consolidé à date</div>
@@ -64,30 +64,30 @@ const KPIGlobal = ({ data }: KPIGlobalProps) => {
       </div>
 
       {/* Vols */}
-      <div className="theme-card p-5 rounded-lg">
+      <div className="theme-card p-4 sm:p-5 rounded-lg">
         <div className="text-xs font-medium theme-text-muted mb-2">Nombre de Vols</div>
-        <div className="text-3xl font-bold tracking-tight tabular-nums text-primary">
+        <div className="text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-primary">
           {flights.toLocaleString('fr-FR')}
         </div>
         <TrendBadge pct={flightsPct} invertColors={false} />
       </div>
 
       {/* Délai total */}
-      <div className="theme-card p-5 rounded-lg">
+      <div className="theme-card p-4 sm:p-5 rounded-lg">
         <div className="text-xs font-medium theme-text-muted mb-2">Délai Total</div>
-        <div className="text-3xl font-bold tracking-tight tabular-nums text-primary">
+        <div className="text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-primary">
           {totalDelay.toLocaleString('fr-FR')}
-          <span className="text-sm font-normal theme-text-muted ml-1">min</span>
+          <span className="text-xs sm:text-sm font-normal theme-text-muted ml-1">min</span>
         </div>
         <TrendBadge pct={delayPct} invertColors={true} />
       </div>
 
       {/* Délai moyen */}
-      <div className="theme-card p-5 rounded-lg">
+      <div className="theme-card p-4 sm:p-5 rounded-lg">
         <div className="text-xs font-medium theme-text-muted mb-2">Délai Moyen / Vol</div>
-        <div className="text-3xl font-bold tracking-tight tabular-nums text-primary">
+        <div className="text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-primary">
           {avgDelay.toFixed(2)}
-          <span className="text-sm font-normal theme-text-muted ml-1">min</span>
+          <span className="text-xs sm:text-sm font-normal theme-text-muted ml-1">min</span>
         </div>
         <TrendBadge pct={avgDelayPct} invertColors={true} />
       </div>

@@ -6,6 +6,7 @@ import {
 import { getWeekData, getLastWeekWithData, computeWeekKPIs, getIsoYear, type AccData } from '../utils/dataHelpers';
 import { CAUSE_COLORS, CAUSE_COLORS_PREV } from '../utils/theme';
 import { WeeklyLegend } from './ChartLegends';
+import { useIsMobile } from '../hooks/useIsMobile';
 
 const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 
@@ -163,6 +164,7 @@ const View4 = ({ data, isActive }: View4Props) => {
   const initialWeek = useMemo(() => getLastWeekWithData(data), [data]);
   const [selectedWeek, setSelectedWeek] = useState(initialWeek);
   const [display, setDisplay] = useState('combined');
+  const isMobile = useIsMobile();
   const [comparisonMode, setComparisonMode] = useState<ComparisonMode>('S-1');
 
   const prevLabel = comparisonMode === 'N-1' ? 'N-1' : 'S-1';
@@ -360,11 +362,11 @@ const View4 = ({ data, isActive }: View4Props) => {
     return (
       <div className="status-pill mt-1.5 w-fit"
         style={{ color, backgroundColor: bg }}>
-        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <svg className="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={arrow} />
         </svg>
         <span>{pct >= 0 ? '+' : ''}{pct.toFixed(2)}%</span>
-        <span className="theme-text-muted font-normal ml-0.5">vs {prevLabel}</span>
+        <span className="hidden md:inline theme-text-muted font-normal ml-0.5">vs {prevLabel}</span>
       </div>
     );
   };
@@ -439,31 +441,69 @@ const View4 = ({ data, isActive }: View4Props) => {
       </div>
 
       {/* ─── KPI cards ─── */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="theme-card p-5 rounded-lg">
-          <div className="text-xs font-medium theme-text-muted mb-2">Vols sur la Semaine</div>
-          <div className="text-3xl font-bold tracking-tight tabular-nums text-primary">
-            {kpis.flights.toLocaleString('fr-FR')}
-          </div>
-          <KpiBadge pct={kpis.flightsPct} invertColors={false} />
-        </div>
-        <div className="theme-card p-5 rounded-lg">
-          <div className="text-xs font-medium theme-text-muted mb-2">Délai Semaine</div>
-          <div className="text-3xl font-bold tracking-tight tabular-nums text-primary">
-            {kpis.totalDelay.toLocaleString('fr-FR')}
-            <span className="text-sm font-normal theme-text-muted ml-1">min</span>
-          </div>
-          <KpiBadge pct={kpis.delayPct} invertColors={true} />
-        </div>
-        <div className="theme-card p-5 rounded-lg">
-          <div className="text-xs font-medium theme-text-muted mb-2">Délai Moyen / Vol</div>
-          <div className="text-3xl font-bold tracking-tight tabular-nums text-primary">
-            {kpis.avgDelay.toFixed(2)}
-            <span className="text-sm font-normal theme-text-muted ml-1">min</span>
-          </div>
-          <KpiBadge pct={kpis.avgDelayPct} invertColors={true} />
-        </div>
-      </div>
+      {(() => {
+        const weeklyKpis = [
+          {
+            label: 'Vols sur la Semaine',
+            shortLabel: 'Vols',
+            value: kpis.flights.toLocaleString('fr-FR'),
+            unit: '',
+            pct: kpis.flightsPct,
+            invertColors: false,
+          },
+          {
+            label: 'Délai Semaine',
+            shortLabel: 'Délai (min)',
+            value: kpis.totalDelay.toLocaleString('fr-FR'),
+            unit: 'min',
+            pct: kpis.delayPct,
+            invertColors: true,
+          },
+          {
+            label: 'Délai Moyen / Vol',
+            shortLabel: 'Moy. / vol',
+            value: kpis.avgDelay.toFixed(2),
+            unit: 'min',
+            pct: kpis.avgDelayPct,
+            invertColors: true,
+          },
+        ];
+
+        return (
+          <>
+            {/* Mobile (< 768px) : bandeau unifié 3 colonnes sur 1 ligne */}
+            <div className="theme-card p-3 rounded-lg grid grid-cols-3 kpi-strip-mobile md:hidden">
+              {weeklyKpis.map((item) => (
+                <div key={item.label} className="px-2 min-w-0 first:pl-1 last:pr-1">
+                  <div className="text-xs font-medium theme-text-muted truncate mb-1">
+                    {item.shortLabel}
+                  </div>
+                  <div className="text-base sm:text-xl font-bold tracking-tight tabular-nums text-primary truncate">
+                    {item.value}
+                  </div>
+                  <KpiBadge pct={item.pct} invertColors={item.invertColors} />
+                </div>
+              ))}
+            </div>
+
+            {/* Tablette & Desktop (>= 768px) : 3 cartes séparées */}
+            <div className="hidden md:grid md:grid-cols-3 gap-4">
+              {weeklyKpis.map((item) => (
+                <div key={item.label} className="theme-card p-5 rounded-lg">
+                  <div className="text-xs font-medium theme-text-muted mb-2">{item.label}</div>
+                  <div className="text-3xl font-bold tracking-tight tabular-nums text-primary">
+                    {item.value}
+                    {item.unit && (
+                      <span className="text-sm font-normal theme-text-muted ml-1">{item.unit}</span>
+                    )}
+                  </div>
+                  <KpiBadge pct={item.pct} invertColors={item.invertColors} />
+                </div>
+              ))}
+            </div>
+          </>
+        );
+      })()}
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         {/* ─── Graphique journalier ─── */}
@@ -491,13 +531,13 @@ const View4 = ({ data, isActive }: View4Props) => {
               })}
             </div>
           </div>
-          <div style={{ width: '100%', height: 340 }}>
+          <div style={{ width: '100%', height: isMobile ? 280 : 340 }}>
             <ResponsiveContainer>
               <ComposedChart data={dailyChartData} barCategoryGap="20%" barGap={2}>
                 <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
-                <XAxis dataKey="day" stroke="var(--text-muted)" tick={{ fontSize: 11 }} tickLine={false} axisLine={{ stroke: 'var(--border-color)' }} />
-                <YAxis yAxisId="left" stroke="var(--text-muted)" domain={[0, yLeftMax]} ticks={yLeftTicks} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={48} />
-                <YAxis yAxisId="right" orientation="right" stroke="var(--text-muted)" domain={[yRightMin, yRightMax]} ticks={yRightTicks} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={52} />
+                <XAxis dataKey="day" stroke="var(--text-muted)" tick={{ fontSize: 11 }} tickFormatter={(v) => (isMobile ? String(v).slice(0, 3) : v)} tickLine={false} axisLine={{ stroke: 'var(--border-color)' }} />
+                <YAxis yAxisId="left" stroke="var(--text-muted)" domain={[0, yLeftMax]} ticks={yLeftTicks} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={isMobile ? 40 : 48} />
+                <YAxis yAxisId="right" orientation="right" stroke="var(--text-muted)" domain={[yRightMin, yRightMax]} ticks={yRightTicks} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={isMobile ? 42 : 52} />
                 <Tooltip
                   content={
                     prevIsN1
@@ -629,13 +669,13 @@ const View4 = ({ data, isActive }: View4Props) => {
               <h3 className="text-base font-semibold mb-3 text-center text-primary">
                 Répartition des Causes de Retard (%)
               </h3>
-              <div style={{ width: '100%', height: 340 }}>
+              <div style={{ width: '100%', height: isMobile ? 280 : 340 }}>
                 <ResponsiveContainer>
                   <BarChart
                     data={causesChartData}
                     layout="vertical"
                     barCategoryGap="30%"
-                    margin={{ top: 20, right: 20, left: 20, bottom: 20 }}
+                    margin={{ top: 20, right: isMobile ? 12 : 20, left: isMobile ? 4 : 20, bottom: 20 }}
                   >
                     <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" horizontal={false} />
                     <XAxis
@@ -648,10 +688,10 @@ const View4 = ({ data, isActive }: View4Props) => {
                     />
                     <YAxis
                       type="category" dataKey="name" stroke="var(--text-muted)"
-                      tick={{ fontSize: 12, fontWeight: 600 }}
+                      tick={{ fontSize: isMobile ? 11 : 12, fontWeight: 600 }}
                       tickLine={false}
                       axisLine={false}
-                      width={96}
+                      width={isMobile ? 76 : 96}
                     />
                     <Tooltip
                       cursor={{ fill: 'var(--bg-hover)' }}

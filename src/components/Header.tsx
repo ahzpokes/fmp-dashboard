@@ -44,9 +44,9 @@ const Header = ({
   }, [accList]);
 
   return (
-    <header className="flex flex-wrap justify-between items-center gap-4 pb-4 mb-5 border-b theme-border">
+    <header className="flex flex-wrap justify-between items-center gap-3 sm:gap-4 pb-4 mb-5 border-b theme-border">
       {/* Zone gauche : logo + RADAR + select ACC */}
-      <div className="flex items-center gap-4 flex-wrap min-w-0">
+      <div className="flex items-center gap-3 sm:gap-4 flex-wrap min-w-0">
         <div className="flex items-center gap-3 shrink-0">
           <RadisLogo />
 
@@ -77,7 +77,7 @@ const Header = ({
           value={selectedAcc}
           onChange={(e) => setSelectedAcc(e.target.value)}
           className="
-            h-10 px-3 text-sm font-semibold
+            h-10 px-3 text-sm font-semibold min-w-0 max-w-full
             control-surface
             focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500
             cursor-pointer
@@ -106,7 +106,7 @@ const Header = ({
       </div>
 
       {/* Zone droite : dernière mise à jour + toggle thème */}
-      <div className="flex items-center gap-3 flex-wrap">
+      <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
         <span className="text-xs italic theme-text-muted flex items-center gap-1 whitespace-nowrap">
           <svg
             className="w-3.5 h-3.5"

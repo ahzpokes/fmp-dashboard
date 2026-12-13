@@ -7,22 +7,49 @@ interface ItemProps {
   shape?: 'dot' | 'line';
   dashed?: boolean;
   faded?: boolean;
+  hidden?: boolean;
+  onClick?: () => void;
 }
 
-const Item = ({ color, label, shape = 'dot', dashed = false, faded = false }: ItemProps) => (
-  <span className="legend-chip" style={{ opacity: faded ? 0.55 : 1 }}>
-    {shape === 'dot' && (
-      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
-    )}
-    {shape === 'line' && !dashed && (
-      <span className="w-4 h-0.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
-    )}
-    {shape === 'line' && dashed && (
-      <span className="w-4 h-0.5 border-t-2 border-dashed shrink-0" style={{ borderColor: color }} />
-    )}
-    <span>{label}</span>
-  </span>
-);
+const Item = ({ color, label, shape = 'dot', dashed = false, faded = false, hidden = false, onClick }: ItemProps) => {
+  const content = (
+    <>
+      {shape === 'dot' && (
+        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+      )}
+      {shape === 'line' && !dashed && (
+        <span className="w-4 h-0.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+      )}
+      {shape === 'line' && dashed && (
+        <span className="w-4 h-0.5 border-t-2 border-dashed shrink-0" style={{ borderColor: color }} />
+      )}
+      <span>{label}</span>
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-pressed={!hidden}
+        title={hidden ? `Afficher ${label}` : `Masquer ${label}`}
+        className={`legend-btn focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+          hidden ? 'legend-btn-hidden' : ''
+        }`}
+        style={!hidden && faded ? { opacity: 0.55 } : undefined}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <span className="legend-chip" style={{ opacity: faded ? 0.55 : 1 }}>
+      {content}
+    </span>
+  );
+};
 
 interface ContainerProps {
   children: React.ReactNode;
@@ -62,38 +89,103 @@ export const CausesAndTrafficLegend = ({ currentYear, previousYear }: CausesAndT
 );
 
 /**
- * Légende pour la Vue 2 : Délais N / N-1 + Vols N / N-1
+ * Légende pour la Vue 2 : Délais N / N-1 + Vols N / N-1 (cliquable)
  */
 interface TrafficAndDelayLegendProps {
   currentYear: number;
   previousYear: number;
+  hiddenKeys?: Set<string>;
+  onToggle?: (key: string) => void;
 }
 
-export const TrafficAndDelayLegend = ({ currentYear, previousYear }: TrafficAndDelayLegendProps) => (
-  <Container>
-    <Item color={CAUSE_COLORS.capacity} label={`Délai ${currentYear}`} />
-    <Item color={CAUSE_COLORS_PREV.capacity} label={`Délai ${previousYear}`} />
-    <Separator />
-    <Item shape="line" color="var(--line-current)" label={`Vols ${currentYear}`} />
-    <Item shape="line" dashed color="var(--line-previous)" label={`Vols ${previousYear}`} />
-  </Container>
-);
+export const TrafficAndDelayLegend = ({
+  currentYear,
+  previousYear,
+  hiddenKeys,
+  onToggle,
+}: TrafficAndDelayLegendProps) => {
+  const delayNKey = `Délai ${currentYear}`;
+  const delayN1Key = `Délai ${previousYear}`;
+  const volsNKey = `Vols ${currentYear}`;
+  const volsN1Key = `Vols ${previousYear}`;
+
+  return (
+    <Container>
+      <Item
+        color={CAUSE_COLORS.capacity}
+        label={delayNKey}
+        hidden={hiddenKeys?.has(delayNKey)}
+        onClick={onToggle ? () => onToggle(delayNKey) : undefined}
+      />
+      <Item
+        color={CAUSE_COLORS_PREV.capacity}
+        label={delayN1Key}
+        hidden={hiddenKeys?.has(delayN1Key)}
+        onClick={onToggle ? () => onToggle(delayN1Key) : undefined}
+      />
+      <Separator />
+      <Item
+        shape="line"
+        color="var(--line-current)"
+        label={volsNKey}
+        hidden={hiddenKeys?.has(volsNKey)}
+        onClick={onToggle ? () => onToggle(volsNKey) : undefined}
+      />
+      <Item
+        shape="line"
+        dashed
+        color="var(--line-previous)"
+        label={volsN1Key}
+        hidden={hiddenKeys?.has(volsN1Key)}
+        onClick={onToggle ? () => onToggle(volsN1Key) : undefined}
+      />
+    </Container>
+  );
+};
 
 /**
- * Légende pour la Vue 3 : 4 causes + Vols (année N seulement)
+ * Légende pour la Vue 3 : 4 causes + Vols (année N seulement, cliquable)
  */
 interface CausesOnlyLegendProps {
   currentYear: number;
+  hiddenKeys?: Set<string>;
+  onToggle?: (key: string) => void;
 }
 
-export const CausesOnlyLegend = (_props: CausesOnlyLegendProps) => (
+export const CausesOnlyLegend = ({ hiddenKeys, onToggle }: CausesOnlyLegendProps) => (
   <Container>
-    <Item color={CAUSE_COLORS.capacity} label="Capacity/Staffing" />
-    <Item color={CAUSE_COLORS.weather} label="Weather" />
-    <Item color={CAUSE_COLORS.other} label="Other" />
-    <Item color={CAUSE_COLORS.disruption} label="Disruption" />
+    <Item
+      color={CAUSE_COLORS.capacity}
+      label="Capacity/Staffing"
+      hidden={hiddenKeys?.has('Capacity/Staffing')}
+      onClick={onToggle ? () => onToggle('Capacity/Staffing') : undefined}
+    />
+    <Item
+      color={CAUSE_COLORS.weather}
+      label="Weather"
+      hidden={hiddenKeys?.has('Weather')}
+      onClick={onToggle ? () => onToggle('Weather') : undefined}
+    />
+    <Item
+      color={CAUSE_COLORS.other}
+      label="Other"
+      hidden={hiddenKeys?.has('Other')}
+      onClick={onToggle ? () => onToggle('Other') : undefined}
+    />
+    <Item
+      color={CAUSE_COLORS.disruption}
+      label="Disruption"
+      hidden={hiddenKeys?.has('Disruption')}
+      onClick={onToggle ? () => onToggle('Disruption') : undefined}
+    />
     <Separator />
-    <Item shape="line" color="var(--line-current)" label="Vols" />
+    <Item
+      shape="line"
+      color="var(--line-current)"
+      label="Vols"
+      hidden={hiddenKeys?.has('Vols')}
+      onClick={onToggle ? () => onToggle('Vols') : undefined}
+    />
   </Container>
 );
 

@@ -149,9 +149,42 @@ function App() {
 
   if (!data) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-lg" style={{ color: 'var(--text-secondary)' }}>
-          Chargement des données…
+      <div className="min-h-screen flex flex-col" role="status" aria-label="Chargement des données">
+        <div className="pt-3 sm:pt-4 px-3 sm:px-6 pb-6 max-w-screen-2xl mx-auto w-full flex-1 flex flex-col">
+          {/* Header skeleton */}
+          <div className="flex flex-wrap justify-between items-center gap-4 pb-4 mb-5 border-b theme-border">
+            <div className="flex items-center gap-3">
+              <div className="skeleton-block h-9 w-9" />
+              <div className="skeleton-block h-7 w-28" />
+              <div className="skeleton-block h-10 w-36" />
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="skeleton-block h-6 w-36" />
+              <div className="skeleton-block h-9 w-9" />
+            </div>
+          </div>
+
+          {/* KPI cards skeleton */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="theme-card p-4 sm:p-5 rounded-lg space-y-3">
+                <div className="skeleton-block h-3.5 w-24" />
+                <div className="skeleton-block h-8 w-32" />
+                <div className="skeleton-block h-5 w-20 rounded-full" />
+              </div>
+            ))}
+          </div>
+
+          {/* Tabs skeleton */}
+          <div className="mb-6">
+            <div className="skeleton-block h-11 w-full max-w-2xl" />
+          </div>
+
+          {/* Main chart skeleton */}
+          <div className="theme-card p-5 rounded-lg space-y-4">
+            <div className="skeleton-block h-5 w-64" />
+            <div className="skeleton-block h-80 sm:h-96 w-full" />
+          </div>
         </div>
       </div>
     );
@@ -175,7 +208,7 @@ function App() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <div className="pt-4 px-6 pb-6 max-w-screen-2xl mx-auto w-full flex-1 flex flex-col">
+      <div className="pt-3 sm:pt-4 px-3 sm:px-6 pb-24 sm:pb-6 max-w-screen-2xl mx-auto w-full flex-1 flex flex-col">
         <Header
           selectedAcc={selectedAcc}
           setSelectedAcc={setSelectedAcc}

@@ -6,6 +6,7 @@ import { getAnnualSeries, getLastCompleteWeek, getDataIsoYear, type AccData } fr
 import { CAUSE_COLORS } from '../utils/theme';
 import { CausesOnlyLegend } from './ChartLegends';
 import PeriodToggle, { type PeriodOption } from './PeriodToggle';
+import { useIsMobile } from '../hooks/useIsMobile';
 
 const formatNumber = (value: number | undefined | null): string => {
   if (value === undefined || value === null) return '';
@@ -90,6 +91,16 @@ const View3 = ({ data, isActive }: View3Props) => {
   const lastWeekWithData = getLastCompleteWeek(data);
 
   const [period, setPeriod] = useState<PeriodOption>('12w');
+  const isMobile = useIsMobile();
+  const [hiddenSeries, setHiddenSeries] = useState<Set<string>>(new Set());
+  const toggleSeries = (key: string) => {
+    setHiddenSeries(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (isActive) {
@@ -244,7 +255,7 @@ const View3 = ({ data, isActive }: View3Props) => {
         </div>
       </div>
 
-      <div style={{ width: '100%', height: 420 }}>
+      <div style={{ width: '100%', height: isMobile ? 300 : 420 }}>
         <ResponsiveContainer>
           <ComposedChart data={chartData}>
             <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
@@ -252,7 +263,7 @@ const View3 = ({ data, isActive }: View3Props) => {
               dataKey="week"
               stroke="var(--text-muted)"
               type="category"
-              interval={tickInterval}
+              interval={isMobile ? Math.max(tickInterval, Math.floor(chartData.length / 6)) : tickInterval}
               tick={{ fontSize: 11 }}
               tickLine={false}
               axisLine={{ stroke: 'var(--border-color)' }}
@@ -263,7 +274,7 @@ const View3 = ({ data, isActive }: View3Props) => {
               domain={[0, yLeftMax]}
               ticks={yLeftTicks}
               tickFormatter={formatCompact}
-              width={56}
+              width={isMobile ? 42 : 56}
               tick={{ fontSize: 11 }}
               tickLine={false}
               axisLine={false}
@@ -275,18 +286,18 @@ const View3 = ({ data, isActive }: View3Props) => {
               domain={[yRightMin, yRightMax]}
               ticks={yRightTicks}
               tickFormatter={formatCompact}
-              width={56}
+              width={isMobile ? 42 : 56}
               tick={{ fontSize: 11 }}
               tickLine={false}
               axisLine={false}
             />
             <Tooltip content={<CustomChartTooltip currentYear={currentYear} />} cursor={{ fill: 'var(--bg-hover)' }} />
-            <Legend content={<CausesOnlyLegend currentYear={currentYear} />} />
-            <Bar yAxisId="left" dataKey="Capacity/Staffing" stackId="a" fill={CAUSE_COLORS.capacity} maxBarSize={28} />
-            <Bar yAxisId="left" dataKey="Weather" stackId="a" fill={CAUSE_COLORS.weather} maxBarSize={28} />
-            <Bar yAxisId="left" dataKey="Other" stackId="a" fill={CAUSE_COLORS.other} maxBarSize={28} />
-            <Bar yAxisId="left" dataKey="Disruption" stackId="a" fill={CAUSE_COLORS.disruption} radius={[4, 4, 0, 0]} maxBarSize={28} />
-            <Line yAxisId="right" type="monotone" dataKey="Vols"
+            <Legend content={<CausesOnlyLegend currentYear={currentYear} hiddenKeys={hiddenSeries} onToggle={toggleSeries} />} />
+            <Bar yAxisId="left" dataKey="Capacity/Staffing" stackId="a" hide={hiddenSeries.has('Capacity/Staffing')} fill={CAUSE_COLORS.capacity} maxBarSize={28} />
+            <Bar yAxisId="left" dataKey="Weather" stackId="a" hide={hiddenSeries.has('Weather')} fill={CAUSE_COLORS.weather} maxBarSize={28} />
+            <Bar yAxisId="left" dataKey="Other" stackId="a" hide={hiddenSeries.has('Other')} fill={CAUSE_COLORS.other} maxBarSize={28} />
+            <Bar yAxisId="left" dataKey="Disruption" stackId="a" hide={hiddenSeries.has('Disruption')} fill={CAUSE_COLORS.disruption} radius={[4, 4, 0, 0]} maxBarSize={28} />
+            <Line yAxisId="right" type="monotone" dataKey="Vols" hide={hiddenSeries.has('Vols')}
               stroke="var(--line-current)" dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--bg-card)' }} strokeWidth={2.5} />
           </ComposedChart>
         </ResponsiveContainer>

@@ -1,10 +1,11 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   ReferenceLine, Cell
 } from 'recharts';
 import { getAnnualSeries, getLastCompleteWeek, computeAnnualKPIs, getDataIsoYear, type AccData } from '../utils/dataHelpers';
 import { CAUSE_COLORS } from '../utils/theme';
+import { useIsMobile } from '../hooks/useIsMobile';
 
 const formatNumber = (value: number | undefined | null): string => {
   if (value === undefined || value === null) return '';
@@ -65,6 +66,16 @@ interface View1Props {
 }
 
 const View1 = ({ data, isActive }: View1Props) => {
+  const isMobile = useIsMobile();
+  const [hiddenGroups, setHiddenGroups] = useState<Set<'better' | 'worse'>>(new Set());
+  const toggleGroup = (group: 'better' | 'worse') => {
+    setHiddenGroups(prev => {
+      const next = new Set(prev);
+      if (next.has(group)) next.delete(group);
+      else next.add(group);
+      return next;
+    });
+  };
   const currentYear = getDataIsoYear(data);
   const previousYear = currentYear - 1;
 
@@ -194,21 +205,35 @@ const View1 = ({ data, isActive }: View1Props) => {
                 Écart (%) de {currentYear} par rapport à {previousYear}
               </p>
             </div>
-            <div className="flex items-center gap-3 text-xs theme-text-secondary">
-              <span className="legend-chip">
+            <div className="flex items-center gap-1 text-xs theme-text-secondary">
+              <button
+                type="button"
+                onClick={() => toggleGroup('better')}
+                aria-pressed={!hiddenGroups.has('better')}
+                className={`legend-btn focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                  hiddenGroups.has('better') ? 'legend-btn-hidden' : ''
+                }`}
+              >
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLOR_BETTER }} />
-                Mieux que {previousYear}
-              </span>
-              <span className="legend-chip">
+                <span>Mieux que {previousYear}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleGroup('worse')}
+                aria-pressed={!hiddenGroups.has('worse')}
+                className={`legend-btn focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                  hiddenGroups.has('worse') ? 'legend-btn-hidden' : ''
+                }`}
+              >
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLOR_WORSE }} />
-                Moins bien
-              </span>
+                <span>Moins bien</span>
+              </button>
             </div>
           </div>
 
-          <div style={{ width: '100%', height: 380 }}>
+          <div style={{ width: '100%', height: isMobile ? 280 : 380 }}>
             <ResponsiveContainer>
-              <BarChart data={gapData} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
+              <BarChart data={gapData} margin={{ top: 10, right: isMobile ? 8 : 16, left: 0, bottom: 10 }}>
                 <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
                 <XAxis
                   dataKey="week"
@@ -216,7 +241,7 @@ const View1 = ({ data, isActive }: View1Props) => {
                   type="category"
                   domain={[1, lastWeekWithData]}
                   ticks={Array.from({ length: lastWeekWithData }, (_, i) => i + 1)}
-                  interval={Math.max(0, Math.floor(lastWeekWithData / 15) - 1)}
+                  interval={Math.max(0, Math.floor(lastWeekWithData / (isMobile ? 8 : 15)) - 1)}
                   tick={{ fontSize: 11 }}
                   tickLine={false}
                   axisLine={{ stroke: 'var(--border-color)' }}
@@ -226,7 +251,7 @@ const View1 = ({ data, isActive }: View1Props) => {
                   domain={[-yBound, yBound]}
                   ticks={[-yBound, -yBound / 2, 0, yBound / 2, yBound]}
                   tickFormatter={(v) => `${v}%`}
-                  width={50}
+                  width={isMobile ? 40 : 50}
                   tick={{ fontSize: 11 }}
                   tickLine={false}
                   axisLine={false}
@@ -235,12 +260,17 @@ const View1 = ({ data, isActive }: View1Props) => {
                 <ReferenceLine y={0} stroke="var(--border-color)" strokeWidth={1.5} />
 
                 <Bar dataKey="gapPct" radius={[4, 4, 0, 0]} maxBarSize={24}>
-                  {gapData.map((entry, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={(entry.gapPct ?? 0) <= 0 ? COLOR_BETTER : COLOR_WORSE}
-                    />
-                  ))}
+                  {gapData.map((entry, index) => {
+                    const isBetter = (entry.gapPct ?? 0) <= 0;
+                    const isDimmed = hiddenGroups.has(isBetter ? 'better' : 'worse');
+                    return (
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={isBetter ? COLOR_BETTER : COLOR_WORSE}
+                        fillOpacity={isDimmed ? 0.08 : 1}
+                      />
+                    );
+                  })}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
