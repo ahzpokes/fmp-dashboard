@@ -209,7 +209,7 @@ select:disabled {
 .mobile-tab-btn {
   display: inline-flex;
   align-items: center;
-  padding: 8px 12px;
+  padding: 8px;
   border-radius: 9999px;
   font-size: 12px;
   font-weight: 600;
@@ -224,6 +224,7 @@ select:disabled {
   background-color: var(--bg-hover);
 }
 .mobile-tab-btn-active {
+  padding: 8px 12px;
   background-color: var(--accent-amber-soft);
   color: var(--accent-amber);
   border-color: var(--border-color);
@@ -244,6 +245,21 @@ select:disabled {
   white-space: nowrap;
   transform-origin: left center;
   animation: mobile-tab-reveal 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.heatmap-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+.heatmap-cell:not(:disabled):hover {
+  transform: scale(1.18);
+}
+.heatmap-cell-selected {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
 }
 
 .legend-bar {

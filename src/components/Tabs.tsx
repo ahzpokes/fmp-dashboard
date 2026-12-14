@@ -7,7 +7,7 @@ interface TabsProps {
   currentYear?: number;
 }
 
-const VALID_TABS = new Set(['view1', 'view2', 'view3', 'view4', 'view5']);
+const VALID_TABS = new Set(['view1', 'view2', 'view3', 'view4', 'view6', 'view5']);
 
 const TabIcon = ({ id }: { id: string }) => {
   switch (id) {
@@ -34,6 +34,12 @@ const TabIcon = ({ id }: { id: string }) => {
       return (
         <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+      );
+    case 'view6':
+      return (
+        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
         </svg>
       );
     default:
@@ -83,6 +89,7 @@ const Tabs = ({ children, showDsnaTab = true, currentYear: propYear }: TabsProps
     { id: 'view2', label: `Comparaison ${currentYear} vs ${previousYear}`, shortLabel: `${currentYear} vs ${previousYear}` },
     { id: 'view3', label: 'Analyse des Causes', shortLabel: 'Causes' },
     { id: 'view4', label: 'Focus Hebdomadaire', shortLabel: 'Hebdo' },
+    { id: 'view6', label: 'Calendrier', shortLabel: 'Calendrier' },
     ...(showDsnaTab ? [{ id: 'view5', label: 'DSNA', shortLabel: 'DSNA' }] : []),
   ];
 
@@ -105,12 +112,12 @@ const Tabs = ({ children, showDsnaTab = true, currentYear: propYear }: TabsProps
   };
 
   const childrenArray = React.Children.toArray(children).filter(Boolean);
-  const visibleChildren = showDsnaTab ? childrenArray : childrenArray.slice(0, 4);
+  const visibleChildren = showDsnaTab ? childrenArray : childrenArray.slice(0, 5);
 
   return (
     <>
       {/* Navigation tablette / desktop */}
-      <div className="hidden sm:block mb-6">
+      <div className="hidden sm:flex sm:justify-center mb-6">
         <div className="tabs-bar" role="tablist" aria-label="Vues du tableau de bord">
           {tabs.map((tab, index) => {
             const isSelected = activeTab === tab.id;
@@ -138,7 +145,7 @@ const Tabs = ({ children, showDsnaTab = true, currentYear: propYear }: TabsProps
       {/* Contenu des vues */}
       <div>
         {visibleChildren.map((child, index) => {
-          const tabId = `view${index + 1}`;
+          const tabId = tabs[index]?.id ?? `view${index + 1}`;
           const isActive = activeTab === tabId;
           return (
             <div key={tabId} className={isActive ? 'block' : 'hidden'}>

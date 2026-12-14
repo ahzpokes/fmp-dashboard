@@ -1,4 +1,4 @@
-import { computeAnnualKPIs, getLastCompleteWeek, type AccData } from '../utils/dataHelpers';
+import { computeAnnualKPIs, getDataIsoYear, getLastCompleteWeek, type AccData } from '../utils/dataHelpers';
 
 interface TrendBadgeProps {
   pct: number;
@@ -30,6 +30,7 @@ interface KPIGlobalProps {
 
 const KPIGlobal = ({ data }: KPIGlobalProps) => {
   const maxWeek = getLastCompleteWeek(data);
+  const currentYear = getDataIsoYear(data);
   const {
     flights, totalDelay,
     avgDelay, flightsPct, delayPct, avgDelayPct,
@@ -39,7 +40,15 @@ const KPIGlobal = ({ data }: KPIGlobalProps) => {
   const yearPct = Math.min(100, Math.round((lastWeekWithData / 52) * 100));
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
+    <section
+      aria-label={`Cumul annuel ${currentYear}`}
+      className="rounded-xl p-3 sm:p-4 mb-6"
+      style={{ backgroundColor: 'var(--bg-annual-band)' }}
+    >
+      <div className="text-xs font-medium theme-text-secondary mb-2.5">
+        Cumul annuel {currentYear}
+      </div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
       {/* Statut / Contexte */}
       <div className="theme-card p-4 sm:p-5 rounded-lg flex flex-col justify-between">
         <div>
@@ -91,7 +100,8 @@ const KPIGlobal = ({ data }: KPIGlobalProps) => {
         </div>
         <TrendBadge pct={avgDelayPct} invertColors={true} />
       </div>
-    </div>
+      </div>
+    </section>
   );
 };
 

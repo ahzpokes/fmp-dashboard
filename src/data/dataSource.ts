@@ -35,6 +35,7 @@ interface RawDailyRow {
   delay_disruption: number;
   delay_total: number;
   delay_total_prev_year: number;
+  updated_at?: string | null;
 }
 
 interface GraphQLResponse {
@@ -64,6 +65,7 @@ const GET_ALL_ACC_DATA = `
       delay_disruption
       delay_total
       delay_total_prev_year
+      updated_at
     }
   }
 `;
@@ -273,8 +275,15 @@ export async function loadAllAccData(
   const groupedCurr: Record<string, RawDailyRow[]> = {};
   const groupedPrev: Record<string, RawDailyRow[]> = {};
   let latestDate = '';
+  let latestUpdatedAtMs = 0;
 
   for (const row of rows) {
+    if (row.updated_at) {
+      const updatedMs = Date.parse(row.updated_at);
+      if (!Number.isNaN(updatedMs) && updatedMs > latestUpdatedAtMs) {
+        latestUpdatedAtMs = updatedMs;
+      }
+    }
     if (row.year === activeYear) {
       if (!groupedCurr[row.acc_code]) groupedCurr[row.acc_code] = [];
       groupedCurr[row.acc_code].push(row);
@@ -291,9 +300,12 @@ export async function loadAllAccData(
     accs[accCode] = transformRowsToAccData(currRows, groupedPrev[accCode] || []);
   }
 
-  const generatedAt = latestDate
-    ? new Date(latestDate + 'T00:00:00').toISOString()
-    : new Date().toISOString();
+  const generatedAt =
+    latestUpdatedAtMs > 0
+      ? new Date(latestUpdatedAtMs).toISOString()
+      : latestDate
+        ? new Date(latestDate + 'T00:00:00').toISOString()
+        : new Date().toISOString();
 
   return { accs, generatedAt };
 }

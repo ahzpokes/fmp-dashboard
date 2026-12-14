@@ -3,6 +3,8 @@
   color-scheme: light;
   --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --bg-page: oklch(96.4% 0.008 240);
+  --bg-annual-band: oklch(93.2% 0.014 238);
+  --bg-backdrop: oklch(10% 0.01 242 / 0.55);
   --bg-card: oklch(99.0% 0.004 240);
   --bg-card-alt: oklch(94.2% 0.010 240);
   --bg-hover: oklch(91.5% 0.012 240);
@@ -24,6 +26,12 @@
   --status-negative: oklch(56% 0.195 24);
   --status-negative-bg: oklch(56% 0.195 24 / 0.12);
   --focus-ring: var(--accent-amber);
+  --heat-better-2: oklch(62% 0.145 158);
+  --heat-better-1: oklch(80% 0.085 158);
+  --heat-neutral: oklch(93.5% 0.008 240);
+  --heat-worse-1: oklch(78% 0.105 24);
+  --heat-worse-2: oklch(60% 0.175 24);
+  --heat-empty: oklch(95.5% 0.004 240);
   --shadow-card: 0 1px 2px oklch(20% 0.02 245 / 0.05);
   --shadow-control: 0 1px 1px oklch(20% 0.02 245 / 0.06);
   --radius-card: 8px;
@@ -34,6 +42,7 @@
 html.dark {
   color-scheme: dark;
   --bg-page: oklch(16.5% 0.018 242);
+  --bg-annual-band: oklch(13.8% 0.020 242);
   --bg-card: oklch(20.5% 0.020 242);
   --bg-card-alt: oklch(23.8% 0.022 242);
   --bg-hover: oklch(27.0% 0.024 242);
@@ -54,6 +63,12 @@ html.dark {
   --status-positive-bg-strong: oklch(73% 0.145 160 / 0.22);
   --status-negative: oklch(70% 0.180 24);
   --status-negative-bg: oklch(70% 0.180 24 / 0.15);
+  --heat-better-2: oklch(62% 0.135 158);
+  --heat-better-1: oklch(40% 0.075 158);
+  --heat-neutral: oklch(26% 0.015 242);
+  --heat-worse-1: oklch(42% 0.095 24);
+  --heat-worse-2: oklch(60% 0.165 24);
+  --heat-empty: oklch(22% 0.012 242);
   --shadow-card: none;
   --shadow-control: none;
 }
