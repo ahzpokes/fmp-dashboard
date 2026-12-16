@@ -3,7 +3,12 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
   ComposedChart, Line
 } from 'recharts';
-import { getLastCompleteWeek, getDataIsoYear, type AccData } from '../utils/dataHelpers';
+import {
+  computeDailyAnnualKPIs,
+  getLastCompleteWeek,
+  getDataIsoYear,
+  type AccData,
+} from '../utils/dataHelpers';
 import { FRENCH_ACC } from '../utils/theme';
 import { useIsMobile } from '../hooks/useIsMobile';
 
@@ -30,6 +35,13 @@ const formatCompact = (value: number | undefined | null): string => {
   if (Math.abs(value) >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
   if (Math.abs(value) >= 1_000) return `${(value / 1_000).toFixed(0)}K`;
   return value.toString();
+};
+
+const formatDateFr = (dateStr: string): string => {
+  if (!dateStr) return '—';
+  const parts = dateStr.split('-');
+  if (parts.length !== 3) return dateStr;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
 };
 
 // ─── Tick personnalisé pour l'axe X (libellés colorés par CRNA) ───
@@ -188,7 +200,7 @@ const View5 = ({ data, isActive }: View5Props) => {
     }
   }, [isActive]);
 
-  // ─── Dernière semaine commune ───
+  // ─── Dernière semaine complète (pour la courbe hebdomadaire) + dernière date commune (pour le cumul journalier) ───
   const lastWeekWithData = useMemo(() => {
     let minComplete = 53;
     FRENCH_ACC.forEach(acc => {
@@ -200,60 +212,45 @@ const View5 = ({ data, isActive }: View5Props) => {
     return minComplete || 1;
   }, [data]);
 
-  // ─── Stats par CRNA (délai moyen + vols) ───
+  const commonLastDate = useMemo(() => {
+    let minDate = '';
+    FRENCH_ACC.forEach(acc => {
+      if (!data[acc]) return;
+      const { lastDate } = computeDailyAnnualKPIs(data[acc]);
+      if (lastDate && (!minDate || lastDate < minDate)) {
+        minDate = lastDate;
+      }
+    });
+    return minDate;
+  }, [data]);
+
+  // ─── Stats par CRNA (cumul journalier à date pour délai moyen + vols) ───
   const crnaStats = useMemo<CrnaStat[]>(() => {
     return FRENCH_ACC.map((acc): CrnaStat | null => {
       const accData = data[acc];
       if (!accData?.annual) return null;
-      const annual = accData.annual;
 
-      const totalDelayN = (annual.delays?.total || [])
-        .slice(0, lastWeekWithData)
-        .reduce((a, b) => a + (b || 0), 0);
-
-      const totalDelayN1 = (annual.delaysPreviousYear?.total || [])
-        .slice(0, lastWeekWithData)
-        .reduce((a, b) => a + (b || 0), 0);
-
-      const flightsArr = annual.flights || [];
-      const flightsPrevArr = annual.flightsPreviousYear || [];
-
-      const cumulVolsN = flightsArr
-        .slice(0, lastWeekWithData)
-        .reduce((sum, val) => sum + Math.round(val || 0), 0);
-
-      const cumulVolsN1 = flightsPrevArr
-        .slice(0, lastWeekWithData)
-        .reduce((sum, val) => sum + Math.round(val || 0), 0);
-
-      const delayAvgN = cumulVolsN > 0 ? totalDelayN / cumulVolsN : 0;
-      const delayAvgN1 = cumulVolsN1 > 0 ? totalDelayN1 / cumulVolsN1 : 0;
-
-      const gapDelayAvgPct = delayAvgN1 > 0
-        ? ((delayAvgN - delayAvgN1) / delayAvgN1) * 100
-        : 0;
-
-      const evolVolsPct = cumulVolsN1 > 0
-        ? ((cumulVolsN - cumulVolsN1) / cumulVolsN1) * 100
-        : 0;
+      const daily = computeDailyAnnualKPIs(accData, commonLastDate || undefined);
+      const flightsArr = accData.annual.flights || [];
+      const flightsPrevArr = accData.annual.flightsPreviousYear || [];
 
       return {
         acc,
         name: acc.replace(' ACC', ''),
         color: CRNA_COLORS[acc.replace(' ACC', '')] || '#888',
-        totalDelayN,
-        totalDelayN1,
-        cumulVolsN,
-        cumulVolsN1,
-        delayAvgN,
-        delayAvgN1,
-        gapDelayAvgPct,
-        evolVolsPct,
+        totalDelayN: daily.totalDelay,
+        totalDelayN1: daily.totalDelayPrev,
+        cumulVolsN: daily.flights,
+        cumulVolsN1: daily.flightsPrev,
+        delayAvgN: daily.avgDelay,
+        delayAvgN1: daily.avgDelayPrev,
+        gapDelayAvgPct: daily.avgDelayPct,
+        evolVolsPct: daily.flightsPct,
         flightsArr,
         flightsPrevArr,
       };
     }).filter((stat): stat is CrnaStat => stat !== null);
-  }, [data, lastWeekWithData]);
+  }, [data, commonLastDate]);
 
   // ─── Données graphique délai moyen ───
   const delayChartData = useMemo(() => {
@@ -492,7 +489,7 @@ const View5 = ({ data, isActive }: View5Props) => {
             Classement des CRNA par Délai Moyen
           </h3>
           <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            Cumul jusqu’à la semaine {lastWeekWithData}, classement par délai moyen {currentYear}
+            Cumul au {formatDateFr(commonLastDate)}, classement par délai moyen {currentYear}
           </span>
         </div>
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell
 } from 'recharts';
-import { getDataIsoYear, type AccData } from '../utils/dataHelpers';
+import { getDataIsoYear, getIsoWeeksInYear, type AccData } from '../utils/dataHelpers';
 import { CAUSE_COLORS, CAUSE_COLORS_PREV } from '../utils/theme';
 
 type HeatmapMetric = 'avgDelay' | 'totalDelay' | 'flights';
@@ -27,22 +27,6 @@ const LEVEL_BG: Record<HeatLevel, string> = {
   'empty': 'var(--heat-empty)',
 };
 
-const EmptyCellCross = () => (
-  <svg
-    viewBox="0 0 10 10"
-    fill="none"
-    aria-hidden="true"
-    style={{ width: '70%', height: '70%', maxWidth: 10, maxHeight: 10 }}
-  >
-    <path
-      d="M2.5 2.5L7.5 7.5M7.5 2.5L2.5 7.5"
-      stroke="currentColor"
-      strokeWidth="1.4"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
 const formatDateFr = (dateStr: string): string => {
   if (!dateStr) return '';
   const parts = dateStr.split('-');
@@ -56,14 +40,6 @@ const formatShortDateFr = (dateStr: string): string => {
   if (parts.length !== 3) return dateStr;
   return `${parts[2]}/${parts[1]}`;
 };
-
-function getIsoWeeksInYear(year: number): number {
-  const dec28 = new Date(Date.UTC(year, 11, 28));
-  const dayNum = dec28.getUTCDay() || 7;
-  dec28.setUTCDate(dec28.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(dec28.getUTCFullYear(), 0, 1));
-  return Math.ceil((((dec28.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
-}
 
 function getIsoWeekDateStr(isoYear: number, week: number, dayIdx: number): string {
   const jan4 = new Date(Date.UTC(isoYear, 0, 4));
@@ -481,7 +457,6 @@ const View6 = ({ data }: View6Props) => {
   const renderCellButton = (cell: DayCell, sizeClass: string) => {
     const isPinned = pinnedKey === cell.key;
     const isEmpty = cell.level === 'empty';
-    const showMissingBaselineCross = cell.hasData && isEmpty;
     const labelDate = cell.date ? ` ${formatShortDateFr(cell.date)}` : '';
     const ariaLabel = cell.hasData
       ? `${DAYS_FULL[cell.dayIdx]}${labelDate} (S${cell.week}) : ${formatMetricValue(metric, cell.valN)} contre ${formatMetricValue(metric, cell.valN1)}`
@@ -503,13 +478,10 @@ const View6 = ({ data }: View6Props) => {
         className={`heatmap-cell ${sizeClass} ${isPinned ? 'heatmap-cell-selected' : ''} focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500`}
         style={{
           backgroundColor: LEVEL_BG[cell.level],
-          color: showMissingBaselineCross ? 'var(--text-muted)' : undefined,
           boxShadow: isEmpty ? 'inset 0 0 0 1px var(--border-subtle)' : undefined,
           cursor: cell.hasData ? 'pointer' : 'default',
         }}
-      >
-        {showMissingBaselineCross && <EmptyCellCross />}
-      </button>
+      />
     );
   };
 
@@ -628,20 +600,7 @@ const View6 = ({ data }: View6Props) => {
                 boxShadow: 'inset 0 0 0 1px var(--border-subtle)',
               }}
             />
-            <span className="text-xs theme-text-muted">À venir / sans donnée</span>
-          </span>
-          <span className="legend-chip">
-            <span
-              className="w-3.5 h-3.5 rounded-sm inline-flex items-center justify-center"
-              style={{
-                backgroundColor: LEVEL_BG['empty'],
-                color: 'var(--text-muted)',
-                boxShadow: 'inset 0 0 0 1px var(--border-subtle)',
-              }}
-            >
-              <EmptyCellCross />
-            </span>
-            <span className="text-xs theme-text-muted">N-1 absent</span>
+            <span className="text-xs theme-text-muted">Donnée absente</span>
           </span>
         </div>
 

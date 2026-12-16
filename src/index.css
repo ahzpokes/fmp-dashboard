@@ -254,6 +254,9 @@ select:disabled {
   border-radius: 3px;
   transition: transform 0.12s ease, opacity 0.12s ease;
 }
+.heatmap-cell:disabled {
+  opacity: 1;
+}
 .heatmap-cell:not(:disabled):hover {
   transform: scale(1.18);
 }

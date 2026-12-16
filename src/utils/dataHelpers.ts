@@ -93,6 +93,12 @@ export interface AnnualKPI extends KPI {
   lastWeekWithData: number;
 }
 
+export interface DailyAnnualKPI extends KPI {
+  daysWithData: number;
+  lastDate: string;
+  lastWeek: number;
+}
+
 /**
  * Retourne l'année ISO 8601 d'une date (année du jeudi de sa semaine ISO).
  * Évite les collisions autour du 1er janvier (ex. 1–3 janv. 2027 = ISO 2026 S53).
@@ -127,6 +133,17 @@ export function getDataIsoYear(accData?: AccData | null): number {
     }
   }
   return getDefaultDataIsoYear();
+}
+
+/**
+ * Retourne le nombre de semaines ISO 8601 d'une année (52 ou 53).
+ */
+export function getIsoWeeksInYear(year: number): number {
+  const dec28 = new Date(Date.UTC(year, 11, 28));
+  const dayNum = dec28.getUTCDay() || 7;
+  dec28.setUTCDate(dec28.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(dec28.getUTCFullYear(), 0, 1));
+  return Math.ceil((((dec28.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
 }
 
 /**
@@ -320,6 +337,28 @@ export function getWeekData(
   };
 }
 
+function buildKpiResult(
+  flights: number,
+  flightsPrev: number,
+  totalDelay: number,
+  totalDelayPrev: number
+): KPI {
+  const avgDelay = flights > 0 ? totalDelay / flights : 0;
+  const avgDelayPrev = flightsPrev > 0 ? totalDelayPrev / flightsPrev : 0;
+
+  return {
+    flights,
+    flightsPrev,
+    totalDelay,
+    totalDelayPrev,
+    avgDelay,
+    avgDelayPrev,
+    flightsPct: flightsPrev > 0 ? ((flights - flightsPrev) / flightsPrev) * 100 : 0,
+    delayPct: totalDelayPrev > 0 ? ((totalDelay - totalDelayPrev) / totalDelayPrev) * 100 : 0,
+    avgDelayPct: avgDelayPrev > 0 ? ((avgDelay - avgDelayPrev) / avgDelayPrev) * 100 : 0,
+  };
+}
+
 export function computeWeekKPIs(weekData: WeekData, weekPrevData: WeekData | null, maxDays?: number): KPI {
   const sumValid = (arr: (number | null)[]): number => {
     if (!arr || !Array.isArray(arr)) return 0;
@@ -334,15 +373,7 @@ export function computeWeekKPIs(weekData: WeekData, weekPrevData: WeekData | nul
   const totalDelay = sumValid(weekData.delays.total);
   const totalDelayPrev = weekPrevData ? sumValid(weekPrevData.delays.total) : 0;
 
-  const avgDelay = flights > 0 ? totalDelay / flights : 0;
-  const avgDelayPrev = flightsPrev > 0 ? totalDelayPrev / flightsPrev : 0;
-
-  return {
-    flights, flightsPrev, totalDelay, totalDelayPrev, avgDelay, avgDelayPrev,
-    flightsPct: flightsPrev > 0 ? ((flights - flightsPrev) / flightsPrev) * 100 : 0,
-    delayPct: totalDelayPrev > 0 ? ((totalDelay - totalDelayPrev) / totalDelayPrev) * 100 : 0,
-    avgDelayPct: avgDelayPrev > 0 ? ((avgDelay - avgDelayPrev) / avgDelayPrev) * 100 : 0,
-  };
+  return buildKpiResult(flights, flightsPrev, totalDelay, totalDelayPrev);
 }
 
 export function computeAnnualKPIs(accData: AccData, maxWeek?: number): AnnualKPI {
@@ -371,13 +402,63 @@ export function computeAnnualKPIs(accData: AccData, maxWeek?: number): AnnualKPI
   const totalDelay = totalDelaysArr.slice(0, lastWeekWithData).reduce((a, b) => a + Math.round(b || 0), 0);
   const totalDelayPrev = totalDelaysPrevArr.slice(0, lastWeekWithData).reduce((a, b) => a + Math.round(b || 0), 0);
 
-  const avgDelay = flights > 0 ? totalDelay / flights : 0;
-  const avgDelayPrev = flightsPrev > 0 ? totalDelayPrev / flightsPrev : 0;
+  return {
+    ...buildKpiResult(flights, flightsPrev, totalDelay, totalDelayPrev),
+    lastWeekWithData,
+  };
+}
+
+/**
+ * Calcule le cumul annuel jour par jour jusqu'à la dernière journée disponible (J-1),
+ * ou jusqu'à `maxDate` (YYYY-MM-DD) si précisé, en comparant exactement les mêmes
+ * jours ISO entre N et N-1.
+ */
+export function computeDailyAnnualKPIs(accData: AccData, maxDate?: string): DailyAnnualKPI {
+  const weekly = accData.weekly || {};
+  const weekKeys = Object.keys(weekly).sort((a, b) => Number(a) - Number(b));
+
+  let flights = 0;
+  let flightsPrev = 0;
+  let totalDelay = 0;
+  let totalDelayPrev = 0;
+  let daysWithData = 0;
+  let lastDate = '';
+  let lastWeek = 1;
+
+  for (const wkKey of weekKeys) {
+    const wk = weekly[wkKey];
+    if (!wk) continue;
+    const wkNum = Number(wkKey);
+
+    for (let d = 0; d < 7; d++) {
+      const dateStr = wk.dates?.[d] || '';
+      const f = Math.round(wk.flights?.[d] || 0);
+      if (!dateStr || f <= 0) continue;
+      if (maxDate && dateStr > maxDate) continue;
+
+      daysWithData++;
+      if (dateStr > lastDate) {
+        lastDate = dateStr;
+        lastWeek = wkNum;
+      }
+
+      const cap = Math.round(wk.delays?.capacityStaffing?.[d] || 0);
+      const wea = Math.round(wk.delays?.weather?.[d] || 0);
+      const oth = Math.round(wk.delays?.other?.[d] || 0);
+      const dis = Math.round(wk.delays?.disruption?.[d] || 0);
+      const dayDelay = Math.round(wk.delays?.total?.[d] ?? (cap + wea + oth + dis));
+
+      flights += f;
+      flightsPrev += Math.round(wk.flightsPreviousYear?.[d] || 0);
+      totalDelay += dayDelay;
+      totalDelayPrev += Math.round(wk.delaysPreviousYear?.total?.[d] || 0);
+    }
+  }
 
   return {
-    flights, flightsPrev, totalDelay, totalDelayPrev, avgDelay, avgDelayPrev, lastWeekWithData,
-    flightsPct: flightsPrev > 0 ? ((flights - flightsPrev) / flightsPrev) * 100 : 0,
-    delayPct: totalDelayPrev > 0 ? ((totalDelay - totalDelayPrev) / totalDelayPrev) * 100 : 0,
-    avgDelayPct: avgDelayPrev > 0 ? ((avgDelay - avgDelayPrev) / avgDelayPrev) * 100 : 0,
+    ...buildKpiResult(flights, flightsPrev, totalDelay, totalDelayPrev),
+    daysWithData,
+    lastDate,
+    lastWeek,
   };
 }

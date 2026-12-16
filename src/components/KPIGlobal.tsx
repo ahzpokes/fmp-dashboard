@@ -1,4 +1,16 @@
-import { computeAnnualKPIs, getDataIsoYear, getLastCompleteWeek, type AccData } from '../utils/dataHelpers';
+import { computeDailyAnnualKPIs, getDataIsoYear, type AccData } from '../utils/dataHelpers';
+
+const formatDateFr = (dateStr: string): string => {
+  if (!dateStr) return '—';
+  const parts = dateStr.split('-');
+  if (parts.length !== 3) return dateStr;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+};
+
+const getCalendarDaysInYear = (year: number): number => {
+  const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  return isLeap ? 366 : 365;
+};
 
 interface TrendBadgeProps {
   pct: number;
@@ -29,15 +41,15 @@ interface KPIGlobalProps {
 }
 
 const KPIGlobal = ({ data }: KPIGlobalProps) => {
-  const maxWeek = getLastCompleteWeek(data);
   const currentYear = getDataIsoYear(data);
   const {
     flights, totalDelay,
     avgDelay, flightsPct, delayPct, avgDelayPct,
-    lastWeekWithData,
-  } = computeAnnualKPIs(data, maxWeek);
+    daysWithData, lastDate, lastWeek,
+  } = computeDailyAnnualKPIs(data);
 
-  const yearPct = Math.min(100, Math.round((lastWeekWithData / 52) * 100));
+  const totalDays = Math.max(getCalendarDaysInYear(currentYear), daysWithData);
+  const yearPct = Math.min(100, Math.round((daysWithData / totalDays) * 100));
 
   return (
     <section
@@ -53,15 +65,15 @@ const KPIGlobal = ({ data }: KPIGlobalProps) => {
       <div className="theme-card p-4 sm:p-5 rounded-lg flex flex-col justify-between">
         <div>
           <div className="text-xs font-medium theme-text-muted mb-2">Statut des Données</div>
-          <div className="text-lg sm:text-2xl font-bold text-accent-amber">
-            Semaine {lastWeekWithData} complète
+          <div className="text-lg sm:text-2xl font-bold text-accent-amber tabular-nums">
+            Au {formatDateFr(lastDate)}
           </div>
-          <div className="text-xs theme-text-muted mt-1">Consolidé à date</div>
+          <div className="text-xs theme-text-muted mt-1">Semaine {lastWeek} • Cumul à date</div>
         </div>
         <div className="mt-3">
           <div className="flex justify-between text-xs theme-text-muted tabular-nums mb-1">
             <span>Avancement annuel</span>
-            <span>S{lastWeekWithData} / 52</span>
+            <span>{daysWithData} / {totalDays} j</span>
           </div>
           <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-card-alt)' }}>
             <div

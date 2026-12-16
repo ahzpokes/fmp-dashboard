@@ -31,7 +31,7 @@
   --heat-neutral: oklch(93.5% 0.008 240);
   --heat-worse-1: oklch(78% 0.105 24);
   --heat-worse-2: oklch(60% 0.175 24);
-  --heat-empty: oklch(95.5% 0.004 240);
+  --heat-empty: oklch(27% 0.010 242);
   --shadow-card: 0 1px 2px oklch(20% 0.02 245 / 0.05);
   --shadow-control: 0 1px 1px oklch(20% 0.02 245 / 0.06);
   --radius-card: 8px;
@@ -68,7 +68,7 @@ html.dark {
   --heat-neutral: oklch(26% 0.015 242);
   --heat-worse-1: oklch(42% 0.095 24);
   --heat-worse-2: oklch(60% 0.165 24);
-  --heat-empty: oklch(22% 0.012 242);
+  --heat-empty: oklch(14.5% 0.010 242);
   --shadow-card: none;
   --shadow-control: none;
 }
