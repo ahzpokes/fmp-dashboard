@@ -10,6 +10,8 @@ Réutilise la MÊME logique d'UPSERT anti-corruption que fetch_data_bdd.py :
 - idempotent : peut être relancé sans risque
 """
 
+import argparse
+from datetime import datetime
 import json
 import os
 import sys
@@ -27,12 +29,17 @@ NHOST_DB_URL = os.environ.get("NHOST_DB_URL")
 # ─────────────────────────────────────────────────────────────
 # LECTURE JSON → LIGNES SQL
 # ─────────────────────────────────────────────────────────────
-def build_rows_from_json(json_path: Path) -> list[tuple]:
+def build_rows_from_json(
+    json_path: Path,
+    from_date: str | None = None,
+    to_date: str | None = None,
+) -> list[tuple]:
     with open(json_path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
     rows: list[tuple] = []
     skipped_days = 0
+    filtered_days = 0
 
     for acc_code, acc in data.items():
         if acc_code == "generated_at":
@@ -60,27 +67,34 @@ def build_rows_from_json(json_path: Path) -> list[tuple]:
                     skipped_days += 1
                     continue
 
-                year, _, _ = map(int, date_str.split("-"))
+                if (from_date and date_str < from_date) or (to_date and date_str > to_date):
+                    filtered_days += 1
+                    continue
+
+                dt = datetime.strptime(date_str, "%Y-%m-%d")
+                iso_year = dt.isocalendar()[0]
                 dow = i                                       # Lundi=0 … Dimanche=6
 
                 rows.append((
-                    date_str,                                 # date
-                    year,                                     # year
+                    dt.date(),                                # date
+                    iso_year,                                 # year (ISO)
                     week,                                     # week
                     dow,                                      # day_of_week
                     acc_code,                                 # acc_code
                     acc_short,                                # acc_short
-                    int(flights[i]),                          # flights
-                    int(flights_prev[i]),                     # flights_prev_year
-                    int(cap[i]),                              # delay_capacity_staffing
-                    int(wea[i]),                              # delay_weather
-                    int(oth[i]),                              # delay_other
-                    int(dis[i]),                              # delay_disruption
-                    int(total[i]),                            # delay_total
-                    int(total_prev[i]),                       # delay_total_prev_year
+                    int(flights[i] or 0),                     # flights
+                    int(flights_prev[i] or 0),                # flights_prev_year
+                    int(cap[i] or 0),                         # delay_capacity_staffing
+                    int(wea[i] or 0),                         # delay_weather
+                    int(oth[i] or 0),                         # delay_other
+                    int(dis[i] or 0),                         # delay_disruption
+                    int(total[i] or 0),                       # delay_total
+                    int(total_prev[i] or 0),                  # delay_total_prev_year
                 ))
 
     print(f"   ℹ️  {skipped_days} jours vides (hors année) ignorés")
+    if from_date or to_date:
+        print(f"   🔎 {filtered_days} jours hors plage [{from_date or '...'} → {to_date or '...'}] ignorés")
     return rows
 
 
@@ -119,16 +133,50 @@ UPSERT_SQL = """
             ELSE daily_acc_data.delay_total_prev_year
         END,
 
-        delay_capacity_staffing = EXCLUDED.delay_capacity_staffing,
-        delay_weather           = EXCLUDED.delay_weather,
-        delay_other             = EXCLUDED.delay_other,
-        delay_disruption        = EXCLUDED.delay_disruption,
+        delay_capacity_staffing = CASE
+            WHEN EXCLUDED.delay_capacity_staffing > 0 THEN EXCLUDED.delay_capacity_staffing
+            ELSE daily_acc_data.delay_capacity_staffing
+        END,
+        delay_weather = CASE
+            WHEN EXCLUDED.delay_weather > 0 THEN EXCLUDED.delay_weather
+            ELSE daily_acc_data.delay_weather
+        END,
+        delay_other = CASE
+            WHEN EXCLUDED.delay_other > 0 THEN EXCLUDED.delay_other
+            ELSE daily_acc_data.delay_other
+        END,
+        delay_disruption = CASE
+            WHEN EXCLUDED.delay_disruption > 0 THEN EXCLUDED.delay_disruption
+            ELSE daily_acc_data.delay_disruption
+        END,
 
         updated_at = NOW()
 """
 
+UPDATE_DELAYS_ONLY_SQL = """
+    WITH v(date, acc_code, cap, wea, oth, dis, total, total_prev) AS (VALUES %s)
+    UPDATE daily_acc_data d
+    SET
+        delay_capacity_staffing = CASE
+            WHEN v.cap > 0 THEN v.cap ELSE d.delay_capacity_staffing END,
+        delay_weather = CASE
+            WHEN v.wea > 0 THEN v.wea ELSE d.delay_weather END,
+        delay_other = CASE
+            WHEN v.oth > 0 THEN v.oth ELSE d.delay_other END,
+        delay_disruption = CASE
+            WHEN v.dis > 0 THEN v.dis ELSE d.delay_disruption END,
+        delay_total = CASE
+            WHEN v.total > 0 THEN v.total ELSE d.delay_total END,
+        delay_total_prev_year = CASE
+            WHEN v.total_prev > 0 THEN v.total_prev ELSE d.delay_total_prev_year END,
+        updated_at = NOW()
+    FROM v
+    WHERE d.date::date = v.date::date
+      AND d.acc_code = v.acc_code
+"""
 
-def upsert(rows: list[tuple]) -> None:
+
+def upsert(rows: list[tuple], delays_only: bool = False) -> None:
     if not rows:
         print("   ⚠️  Rien à insérer.")
         return
@@ -137,9 +185,17 @@ def upsert(rows: list[tuple]) -> None:
     conn = psycopg2.connect(NHOST_DB_URL)
     try:
         with conn.cursor() as cur:
-            execute_values(cur, UPSERT_SQL, rows, page_size=500)
+            if delays_only:
+                delay_rows = [
+                    (r[0], r[4], r[8], r[9], r[10], r[11], r[12], r[13])
+                    for r in rows
+                ]
+                execute_values(cur, UPDATE_DELAYS_ONLY_SQL, delay_rows, page_size=500)
+                print(f"   ✅ {len(delay_rows)} lignes ciblées (délais seuls mis à jour).")
+            else:
+                execute_values(cur, UPSERT_SQL, rows, page_size=500)
+                print(f"   ✅ {len(rows)} lignes upsertées.")
         conn.commit()
-        print(f"   ✅ {len(rows)} lignes upsertées.")
     except Exception as e:
         conn.rollback()
         print(f"   ❌ Erreur : {e}")
@@ -175,7 +231,31 @@ def report() -> None:
 # ─────────────────────────────────────────────────────────────
 # MAIN
 # ─────────────────────────────────────────────────────────────
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Restaure les données dans Nhost depuis src/data/traffic_data.json."
+    )
+    parser.add_argument(
+        "--from-date",
+        dest="from_date",
+        help="Date de début incluse (YYYY-MM-DD), ex: 2026-01-01",
+    )
+    parser.add_argument(
+        "--to-date",
+        dest="to_date",
+        help="Date de fin incluse (YYYY-MM-DD), ex: 2026-02-28",
+    )
+    parser.add_argument(
+        "--delays-only",
+        action="store_true",
+        help="Met à jour uniquement les colonnes de délais (ne touche pas aux vols)",
+    )
+    return parser.parse_args()
+
+
 def main():
+    args = parse_args()
+
     print("=" * 60)
     print("🧩 Backfill Nhost depuis traffic_data.json")
     print("=" * 60)
@@ -189,23 +269,24 @@ def main():
         sys.exit(1)
 
     print(f"\n📖 Lecture : {JSON_FILE}")
-    rows = build_rows_from_json(JSON_FILE)
+    rows = build_rows_from_json(JSON_FILE, from_date=args.from_date, to_date=args.to_date)
     print(f"   ✅ {len(rows):,} lignes extraites du JSON")
 
     # Aperçu
-    months = Counter(r[0][:7] for r in rows)     # "YYYY-MM"
+    months = Counter(r[0].strftime("%Y-%m") for r in rows)     # "YYYY-MM"
     print("\n   Aperçu par mois dans le JSON :")
     for m in sorted(months):
         print(f"     • {m} : {months[m]:>5} lignes")
 
     # Confirmation
-    resp = input("\n❓ Lancer l'UPSERT dans Nhost ? [y/N] ").strip().lower()
+    mode_label = "UPDATE délais uniquement" if args.delays_only else "UPSERT complet"
+    resp = input(f"\n❓ Lancer ({mode_label}) dans Nhost ? [y/N] ").strip().lower()
     if resp != "y":
         print("Annulé.")
         return
 
-    print("\n💾 UPSERT…")
-    upsert(rows)
+    print(f"\n💾 {mode_label}…")
+    upsert(rows, delays_only=args.delays_only)
 
     report()
     print("\n✅ Backfill terminé.")
