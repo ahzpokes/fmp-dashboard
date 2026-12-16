@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Card — RADIS FMP Design System</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body p-gutter-xl max-w-5xl mx-auto">
+
+  <header class="mb-gutter-xl border-b border-light-outline-variant pb-gutter-md">
+    <h1 class="font-headline text-headline-lg text-light-on-surface mb-gutter-xs" data-design-text-token="headline-lg">Card</h1>
+    <p class="text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+      Conteneurs modulaires plats à bordure nette (1px) pour les indicateurs KPI, graphiques et synthèses opérationnelles.
+    </p>
+  </header>
+
+  <section class="mb-gutter-xl">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-gutter-xs" data-design-text-token="headline-md">outlined (KPI &amp; Panneau)</h2>
+    <p class="text-body-sm text-light-on-surface-variant mb-gutter-md" data-design-text-token="body-sm">
+      Style principal du système : fond blanc pur sur surface pâle, séparé par un filet net sans ombre portée.
+    </p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+      <!-- COMPONENT: card-outlined -->
+      <article
+        data-component-id="card-outlined"
+        data-component-type="card"
+        data-component-variant="outlined"
+        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm"
+      >
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <h3 class="font-label text-label-lg text-light-on-surface-variant" data-design-text-token="label-lg">Délai Moyen / Vol</h3>
+          <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">schedule</span>
+        </header>
+        <div class="flex items-baseline gap-gutter-xs">
+          <span class="font-headline text-display-lg text-light-on-surface tabular-nums" data-design-text-token="display-lg">1.18</span>
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">min</span>
+        </div>
+        <footer class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">-9.31% vs N-1</span>
+        </footer>
+      </article>
+
+      <!-- COMPONENT: card-filled -->
+      <article
+        data-component-id="card-filled"
+        data-component-type="card"
+        data-component-variant="filled"
+        class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm"
+      >
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Panneau regroupé</h3>
+        </header>
+        <div>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+            Conteneur tonal utilisé pour regrouper les 4 indicateurs annuels ou les bandeaux de statut.
+          </p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+</body>
+</html>

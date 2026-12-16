@@ -93,10 +93,50 @@ export interface AnnualKPI extends KPI {
   lastWeekWithData: number;
 }
 
+export interface CauseTotals {
+  capacity: number;
+  weather: number;
+  other: number;
+  disruption: number;
+}
+
 export interface DailyAnnualKPI extends KPI {
   daysWithData: number;
   lastDate: string;
   lastWeek: number;
+  causes: CauseTotals;
+  causesPrev: CauseTotals | null;
+}
+
+export interface MonthlyBreakdownItem {
+  monthIdx: number;
+  label: string;
+  fullName: string;
+  hasData: boolean;
+  flightsN: number;
+  flightsN1: number;
+  delayN: number;
+  delayN1: number;
+  avgDelayN: number | null;
+  avgDelayN1: number | null;
+  gapAvgPct: number | null;
+  cap: number;
+  wea: number;
+  oth: number;
+  dis: number;
+}
+
+export interface QuarterlyBreakdownItem {
+  id: string;
+  rangeLabel: string;
+  hasData: boolean;
+  flightsN: number;
+  flightsN1: number;
+  delayN: number;
+  delayN1: number;
+  avgDelayN: number | null;
+  avgDelayN1: number | null;
+  gapAvgPct: number | null;
 }
 
 /**
@@ -424,11 +464,15 @@ export function computeDailyAnnualKPIs(accData: AccData, maxDate?: string): Dail
   let daysWithData = 0;
   let lastDate = '';
   let lastWeek = 1;
+  const causes: CauseTotals = { capacity: 0, weather: 0, other: 0, disruption: 0 };
+  const causesPrev: CauseTotals = { capacity: 0, weather: 0, other: 0, disruption: 0 };
+  let hasRealPrevCauses = false;
 
   for (const wkKey of weekKeys) {
     const wk = weekly[wkKey];
     if (!wk) continue;
     const wkNum = Number(wkKey);
+    const weekHasRealPrev = wk.delaysPreviousYear?.isEstimated === false;
 
     for (let d = 0; d < 7; d++) {
       const dateStr = wk.dates?.[d] || '';
@@ -452,6 +496,19 @@ export function computeDailyAnnualKPIs(accData: AccData, maxDate?: string): Dail
       flightsPrev += Math.round(wk.flightsPreviousYear?.[d] || 0);
       totalDelay += dayDelay;
       totalDelayPrev += Math.round(wk.delaysPreviousYear?.total?.[d] || 0);
+
+      causes.capacity += cap;
+      causes.weather += wea;
+      causes.other += oth;
+      causes.disruption += dis;
+
+      if (weekHasRealPrev) {
+        hasRealPrevCauses = true;
+        causesPrev.capacity += Math.round(wk.delaysPreviousYear?.capacityStaffing?.[d] || 0);
+        causesPrev.weather += Math.round(wk.delaysPreviousYear?.weather?.[d] || 0);
+        causesPrev.other += Math.round(wk.delaysPreviousYear?.other?.[d] || 0);
+        causesPrev.disruption += Math.round(wk.delaysPreviousYear?.disruption?.[d] || 0);
+      }
     }
   }
 
@@ -460,5 +517,152 @@ export function computeDailyAnnualKPIs(accData: AccData, maxDate?: string): Dail
     daysWithData,
     lastDate,
     lastWeek,
+    causes,
+    causesPrev: hasRealPrevCauses ? causesPrev : null,
   };
+}
+
+const MONTHS_SHORT_FR = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
+const MONTHS_FULL_FR = [
+  'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+  'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre',
+];
+
+/**
+ * Agrège les données journalières de `accData.weekly` par mois calendaire de `currentYear`.
+ */
+export function computeMonthlyBreakdown(accData: AccData, currentYear: number): MonthlyBreakdownItem[] {
+  const months: MonthlyBreakdownItem[] = MONTHS_SHORT_FR.map((label, monthIdx) => ({
+    monthIdx,
+    label,
+    fullName: MONTHS_FULL_FR[monthIdx],
+    hasData: false,
+    flightsN: 0,
+    flightsN1: 0,
+    delayN: 0,
+    delayN1: 0,
+    avgDelayN: null,
+    avgDelayN1: null,
+    gapAvgPct: null,
+    cap: 0,
+    wea: 0,
+    oth: 0,
+    dis: 0,
+  }));
+
+  const weekly = accData.weekly || {};
+  for (const wkKey of Object.keys(weekly)) {
+    const wk = weekly[wkKey];
+    if (!wk) continue;
+
+    for (let d = 0; d < 7; d++) {
+      const dateStr = wk.dates?.[d] || '';
+      const f = Math.round(wk.flights?.[d] || 0);
+      if (dateStr.length < 7 || f <= 0) continue;
+      if (Number(dateStr.slice(0, 4)) !== currentYear) continue;
+
+      const mIdx = Number(dateStr.slice(5, 7)) - 1;
+      if (mIdx < 0 || mIdx > 11) continue;
+
+      const item = months[mIdx];
+      const cap = Math.round(wk.delays?.capacityStaffing?.[d] || 0);
+      const wea = Math.round(wk.delays?.weather?.[d] || 0);
+      const oth = Math.round(wk.delays?.other?.[d] || 0);
+      const dis = Math.round(wk.delays?.disruption?.[d] || 0);
+      const dayDelay = Math.round(wk.delays?.total?.[d] ?? (cap + wea + oth + dis));
+
+      item.hasData = true;
+      item.flightsN += f;
+      item.flightsN1 += Math.round(wk.flightsPreviousYear?.[d] || 0);
+      item.delayN += dayDelay;
+      item.delayN1 += Math.round(wk.delaysPreviousYear?.total?.[d] || 0);
+      item.cap += cap;
+      item.wea += wea;
+      item.oth += oth;
+      item.dis += dis;
+    }
+  }
+
+  for (const item of months) {
+    if (!item.hasData) continue;
+    item.avgDelayN = item.flightsN > 0 ? item.delayN / item.flightsN : null;
+    item.avgDelayN1 = item.flightsN1 > 0 ? item.delayN1 / item.flightsN1 : null;
+    item.gapAvgPct =
+      item.avgDelayN !== null && item.avgDelayN1 !== null && item.avgDelayN1 > 0
+        ? ((item.avgDelayN - item.avgDelayN1) / item.avgDelayN1) * 100
+        : null;
+  }
+
+  return months;
+}
+
+/**
+ * Agrège les données journalières de `accData.weekly` par trimestre ISO (T1..T4).
+ */
+export function computeQuarterlyBreakdown(accData: AccData, currentYear: number): QuarterlyBreakdownItem[] {
+  const isoWeeks = getIsoWeeksInYear(currentYear);
+  const defs = [
+    { id: 'T1', start: 1, end: 13 },
+    { id: 'T2', start: 14, end: 26 },
+    { id: 'T3', start: 27, end: 39 },
+    { id: 'T4', start: 40, end: isoWeeks },
+  ];
+
+  const weekly = accData.weekly || {};
+
+  return defs.map(({ id, start, end }) => {
+    let hasData = false;
+    let flightsN = 0;
+    let flightsN1 = 0;
+    let delayN = 0;
+    let delayN1 = 0;
+    let maxWeekInQ = 0;
+
+    for (let w = start; w <= end; w++) {
+      const wk = weekly[String(w)];
+      if (!wk) continue;
+
+      for (let d = 0; d < 7; d++) {
+        const dateStr = wk.dates?.[d] || '';
+        const f = Math.round(wk.flights?.[d] || 0);
+        if (!dateStr || f <= 0) continue;
+
+        hasData = true;
+        if (w > maxWeekInQ) maxWeekInQ = w;
+
+        const cap = Math.round(wk.delays?.capacityStaffing?.[d] || 0);
+        const wea = Math.round(wk.delays?.weather?.[d] || 0);
+        const oth = Math.round(wk.delays?.other?.[d] || 0);
+        const dis = Math.round(wk.delays?.disruption?.[d] || 0);
+        const dayDelay = Math.round(wk.delays?.total?.[d] ?? (cap + wea + oth + dis));
+
+        flightsN += f;
+        flightsN1 += Math.round(wk.flightsPreviousYear?.[d] || 0);
+        delayN += dayDelay;
+        delayN1 += Math.round(wk.delaysPreviousYear?.total?.[d] || 0);
+      }
+    }
+
+    const avgDelayN = hasData && flightsN > 0 ? delayN / flightsN : null;
+    const avgDelayN1 = hasData && flightsN1 > 0 ? delayN1 / flightsN1 : null;
+    const gapAvgPct =
+      avgDelayN !== null && avgDelayN1 !== null && avgDelayN1 > 0
+        ? ((avgDelayN - avgDelayN1) / avgDelayN1) * 100
+        : null;
+
+    const displayedEnd = hasData ? Math.min(end, maxWeekInQ) : end;
+
+    return {
+      id,
+      rangeLabel: `S${start} – S${displayedEnd}`,
+      hasData,
+      flightsN,
+      flightsN1,
+      delayN,
+      delayN1,
+      avgDelayN,
+      avgDelayN1,
+      gapAvgPct,
+    };
+  });
 }

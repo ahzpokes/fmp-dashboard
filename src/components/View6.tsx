@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
 } from 'recharts';
 import { getDataIsoYear, getIsoWeeksInYear, type AccData } from '../utils/dataHelpers';
 import { CAUSE_COLORS, CAUSE_COLORS_PREV } from '../utils/theme';
@@ -9,11 +9,15 @@ type HeatmapMetric = 'avgDelay' | 'totalDelay' | 'flights';
 type HeatLevel = 'better-2' | 'better-1' | 'neutral' | 'worse-1' | 'worse-2' | 'empty';
 
 const DAYS_FULL = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
-const DAYS_SHORT = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const DAYS_LETTER = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const MONTHS_SHORT = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
+const MONTHS_FULL = [
+  'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+  'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre',
+];
 
 const METRIC_OPTIONS: { id: HeatmapMetric; label: string }[] = [
-  { id: 'avgDelay', label: 'Délai / vol' },
+  { id: 'avgDelay', label: 'Délai/Vol' },
   { id: 'totalDelay', label: 'Délai total' },
   { id: 'flights', label: 'Vols' },
 ];
@@ -167,13 +171,12 @@ const DayDetailPanel = ({ cell, currentYear, previousYear, onClose, inAltSurface
 
   return (
     <div className="flex flex-col gap-4">
-      {/* En-tête */}
       <div className="flex items-start justify-between gap-2 pb-3 border-b theme-border">
         <div>
-          <h4 className="text-base font-semibold text-primary">
+          <h4 className="font-headline text-base font-semibold text-primary">
             {DAYS_FULL[cell.dayIdx]} {formatDateFr(cell.date)}
           </h4>
-          <p className="text-xs theme-text-muted mt-0.5 tabular-nums">
+          <p className="font-mono text-xs theme-text-muted mt-0.5 tabular-nums">
             Semaine {cell.week}
           </p>
         </div>
@@ -181,25 +184,21 @@ const DayDetailPanel = ({ cell, currentYear, previousYear, onClose, inAltSurface
           type="button"
           onClick={onClose}
           aria-label="Fermer le détail du jour"
-          className="control-surface p-2 shrink-0"
+          className="control-surface w-8 h-8 inline-flex items-center justify-center shrink-0"
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-          </svg>
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
         </button>
       </div>
 
-      {/* Corps 2 colonnes (métriques + 4 causes) */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-        {/* 3 métriques clés N vs N-1 */}
         <div className="md:col-span-5 space-y-2">
           {metrics.map(m => {
             const isPositive = m.pct === null ? null : (m.invert ? m.pct <= 0 : m.pct >= 0);
             const pillColor = isPositive === null
               ? 'var(--text-muted)'
               : isPositive
-                ? 'var(--status-positive)'
-                : 'var(--status-negative)';
+                ? 'var(--status-positive-fg)'
+                : 'var(--status-negative-fg)';
             const pillBg = isPositive === null
               ? 'var(--bg-card)'
               : isPositive
@@ -209,22 +208,22 @@ const DayDetailPanel = ({ cell, currentYear, previousYear, onClose, inAltSurface
             return (
               <div
                 key={m.label}
-                className={inAltSurface ? 'px-3 py-2.5 rounded-lg' : 'theme-card-alt px-3 py-2.5 rounded-lg'}
+                className={inAltSurface ? 'px-3 py-2.5 rounded-[8px]' : 'theme-card-alt px-3 py-2.5 rounded-[8px]'}
                 style={inAltSurface ? { backgroundColor: 'var(--bg-card)', color: 'var(--text-primary)' } : undefined}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium theme-text-secondary">{m.label}</span>
                   {m.pct !== null && (
-                    <span className="status-pill" style={{ color: pillColor, backgroundColor: pillBg }}>
+                    <span className="status-pill font-mono" style={{ color: pillColor, backgroundColor: pillBg }}>
                       {m.pct >= 0 ? '+' : ''}{m.pct.toFixed(1)}%
                     </span>
                   )}
                 </div>
                 <div className="flex items-baseline justify-between gap-2 mt-1 tabular-nums">
-                  <span className="text-sm font-bold text-primary">
+                  <span className="font-mono text-sm font-bold text-primary">
                     {currentYear} : {m.valN}
                   </span>
-                  <span className="text-xs theme-text-muted">
+                  <span className="font-mono text-xs theme-text-muted">
                     {previousYear} : {m.valN1}
                   </span>
                 </div>
@@ -233,20 +232,19 @@ const DayDetailPanel = ({ cell, currentYear, previousYear, onClose, inAltSurface
           })}
         </div>
 
-        {/* Graphique des 4 causes */}
         <div className="md:col-span-7 pt-2 md:pt-0 border-t md:border-t-0 md:border-l theme-border md:pl-4">
           <div className="flex items-center justify-between gap-2 mb-2">
             <h5 className="text-xs font-semibold text-primary">
               Détail par cause ({currentYear}{hasPrevCauses ? ` vs ${previousYear}` : ''})
             </h5>
-            <span className="text-xs theme-text-muted tabular-nums">
+            <span className="font-mono text-xs theme-text-muted tabular-nums">
               {cell.delayN.toLocaleString('fr-FR')} min
             </span>
           </div>
 
           {cell.delayN === 0 && (!hasPrevCauses || cell.delayN1 === 0) ? (
             <div
-              className={inAltSurface ? 'px-3 py-4 rounded-lg text-xs text-center theme-text-muted' : 'theme-card-alt px-3 py-4 rounded-lg text-xs text-center theme-text-muted'}
+              className={inAltSurface ? 'px-3 py-4 rounded-[8px] text-xs text-center theme-text-muted' : 'theme-card-alt px-3 py-4 rounded-[8px] text-xs text-center theme-text-muted'}
               style={inAltSurface ? { backgroundColor: 'var(--bg-card)' } : undefined}
             >
               Aucun retard enregistré ce jour.
@@ -264,9 +262,9 @@ const DayDetailPanel = ({ cell, currentYear, previousYear, onClose, inAltSurface
                     <XAxis
                       type="number"
                       stroke="var(--text-muted)"
-                      tick={{ fontSize: 10 }}
+                      tick={{ fontSize: 10, fontFamily: 'var(--font-mono)' }}
                       tickLine={false}
-                      axisLine={{ stroke: 'var(--border-color)' }}
+                      axisLine={{ stroke: 'var(--outline-strong)' }}
                     />
                     <YAxis
                       type="category"
@@ -313,7 +311,7 @@ const DayDetailPanel = ({ cell, currentYear, previousYear, onClose, inAltSurface
                         <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
                         <span>{c.name}</span>
                       </span>
-                      <span className="text-primary font-medium">
+                      <span className="font-mono text-primary font-medium">
                         {c.valN.toLocaleString('fr-FR')} min
                         <span className="theme-text-muted ml-1">({pct.toFixed(0)}%)</span>
                       </span>
@@ -357,7 +355,7 @@ const View6 = ({ data }: View6Props) => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [pinnedKey]);
 
-  const { weekNums, cellMap, stats } = useMemo(() => {
+  const { weekNums, weekMonthLabels, cellMap, dateToCell, daysWithData, stats, latestMonthIdx } = useMemo(() => {
     const weekly = data.weekly || {};
     const hasWeek53 = Boolean(
       weekly['53'] &&
@@ -367,12 +365,27 @@ const View6 = ({ data }: View6Props) => {
     const wks = Array.from({ length: totalWeeks }, (_, i) => i + 1);
 
     const map = new Map<string, DayCell>();
+    const byDate = new Map<string, DayCell>();
+    const monthLabels: string[] = [];
+    let lastShownMonth = -1;
     let better = 0;
     let neutral = 0;
     let worse = 0;
+    let countData = 0;
+    let maxMonthWithData = 0;
 
     for (const w of wks) {
       const wk = weekly[String(w)];
+      const thursdayDate = wk?.dates?.[3] || getIsoWeekDateStr(currentYear, w, 3);
+      const mIdx = Number(thursdayDate.slice(5, 7)) - 1;
+      const yNum = Number(thursdayDate.slice(0, 4));
+      if (yNum === currentYear && mIdx >= 0 && mIdx <= 11 && mIdx !== lastShownMonth) {
+        monthLabels.push(MONTHS_SHORT[mIdx]);
+        lastShownMonth = mIdx;
+      } else {
+        monthLabels.push('');
+      }
+
       for (let d = 0; d < 7; d++) {
         const key = `${w}-${d}`;
         const rawDate = wk?.dates?.[d] || '';
@@ -402,6 +415,13 @@ const View6 = ({ data }: View6Props) => {
           : null;
 
         const hasData = Boolean(rawDate) && flightsN > 0;
+        if (hasData) {
+          countData++;
+          if (Number(date.slice(0, 4)) === currentYear) {
+            const dm = Number(date.slice(5, 7)) - 1;
+            if (dm > maxMonthWithData) maxMonthWithData = dm;
+          }
+        }
         const hasPrevBaseline = flightsN1 > 0 || delayN1 > 0;
 
         let valN = 0;
@@ -422,7 +442,7 @@ const View6 = ({ data }: View6Props) => {
         else if (level === 'neutral') neutral++;
         else if (level === 'worse-1' || level === 'worse-2') worse++;
 
-        map.set(key, {
+        const cellObj: DayCell = {
           key,
           week: w,
           dayIdx: d,
@@ -441,12 +461,46 @@ const View6 = ({ data }: View6Props) => {
           valN1,
           gapPct,
           level,
-        });
+        };
+        map.set(key, cellObj);
+        if (date) byDate.set(date, cellObj);
       }
     }
 
-    return { weekNums: wks, cellMap: map, stats: { better, neutral, worse } };
+    return {
+      weekNums: wks,
+      weekMonthLabels: monthLabels,
+      cellMap: map,
+      dateToCell: byDate,
+      daysWithData: countData,
+      stats: { better, neutral, worse },
+      latestMonthIdx: maxMonthWithData,
+    };
   }, [data, currentYear, metric]);
+
+  const [selectedMobileMonth, setSelectedMobileMonth] = useState<number>(latestMonthIdx);
+  useEffect(() => {
+    setSelectedMobileMonth(latestMonthIdx);
+  }, [latestMonthIdx]);
+
+  // Grille mensuelle mobile (offset L=0..D=6 + jours du mois)
+  const mobileMonthGrid = useMemo(() => {
+    const first = new Date(Date.UTC(currentYear, selectedMobileMonth, 1));
+    const daysInMonth = new Date(Date.UTC(currentYear, selectedMobileMonth + 1, 0)).getUTCDate();
+    const offset = (first.getUTCDay() + 6) % 7;
+
+    const cells: Array<{ dayNum: number | null; dateStr: string; cell: DayCell | null }> = [];
+    for (let i = 0; i < offset; i++) {
+      cells.push({ dayNum: null, dateStr: '', cell: null });
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const mm = String(selectedMobileMonth + 1).padStart(2, '0');
+      const dd = String(d).padStart(2, '0');
+      const dateStr = `${currentYear}-${mm}-${dd}`;
+      cells.push({ dayNum: d, dateStr, cell: dateToCell.get(dateStr) ?? null });
+    }
+    return cells;
+  }, [currentYear, selectedMobileMonth, dateToCell]);
 
   const hoveredCell = hoveredKey ? cellMap.get(hoveredKey) ?? null : null;
   const pinnedCell = pinnedKey ? cellMap.get(pinnedKey) ?? null : null;
@@ -475,7 +529,7 @@ const View6 = ({ data }: View6Props) => {
         aria-label={ariaLabel}
         aria-pressed={isPinned}
         title={ariaLabel}
-        className={`heatmap-cell ${sizeClass} ${isPinned ? 'heatmap-cell-selected' : ''} focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500`}
+        className={`heatmap-cell ${sizeClass} ${isPinned ? 'heatmap-cell-selected' : ''} focus:outline-none`}
         style={{
           backgroundColor: LEVEL_BG[cell.level],
           boxShadow: isEmpty ? 'inset 0 0 0 1px var(--border-subtle)' : undefined,
@@ -487,59 +541,78 @@ const View6 = ({ data }: View6Props) => {
 
   return (
     <div className="space-y-6">
-      <div className="theme-card p-4 sm:p-5 rounded-lg">
+      <div className="theme-card p-4 sm:p-6 flex flex-col gap-4">
         {/* En-tête + sélecteur de métrique */}
-        <div className="flex flex-wrap justify-between items-start gap-3 mb-4">
-          <div>
-            <h3 className="text-base font-semibold text-primary">
-              Calendrier Journalier : {currentYear} vs {previousYear}
-            </h3>
-            <p className="text-xs mt-1 theme-text-muted">
-              Écart journalier à jour ISO équivalent (cliquez sur un jour pour ouvrir son détail)
-            </p>
+        <div className="flex flex-wrap justify-between items-start gap-3">
+          <div className="flex items-center flex-wrap gap-3">
+            <h2 className="font-headline text-base sm:text-xl font-semibold text-primary">
+              Heatmap Journalière {currentYear}
+            </h2>
+            <div className="segmented-track text-xs" role="group" aria-label="Métrique de la heatmap">
+              {METRIC_OPTIONS.map(opt => {
+                const isActive = metric === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setMetric(opt.id)}
+                    aria-pressed={isActive}
+                    className={`segmented-btn ${isActive ? 'segmented-btn-active' : ''}`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="segmented-track text-xs" role="group" aria-label="Métrique de la heatmap">
-            {METRIC_OPTIONS.map(opt => {
-              const isActive = metric === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setMetric(opt.id)}
-                  className={`segmented-btn ${isActive ? 'segmented-btn-active' : ''}`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+
+          {/* Sélecteur de mois sur Mobile */}
+          <select
+            aria-label="Mois affiché"
+            value={selectedMobileMonth}
+            onChange={(e) => setSelectedMobileMonth(Number(e.target.value))}
+            className="md:hidden h-8 px-2.5 text-xs font-semibold rounded-[8px] border cursor-pointer"
+            style={{
+              backgroundColor: 'var(--bg-card-alt)',
+              color: 'var(--text-primary)',
+              borderColor: 'var(--border-color)',
+            }}
+          >
+            {MONTHS_FULL.map((name, idx) => (
+              <option key={name} value={idx}>
+                {name} {currentYear}
+              </option>
+            ))}
+          </select>
         </div>
 
-        {/* Desktop (>= 768px) : 7 lignes × N semaines */}
+        {/* Desktop (>= 768px) : labels mois + 7 lignes × 52/53 semaines */}
         <div className="hidden md:block">
           <div
-            className="grid gap-1 mb-1.5 items-center"
-            style={{ gridTemplateColumns: `44px repeat(${weekNums.length}, minmax(0, 1fr))` }}
+            className="grid gap-1 mb-1 items-center"
+            style={{ gridTemplateColumns: `28px repeat(${weekNums.length}, minmax(0, 1fr))` }}
           >
             <span />
-            {weekNums.map(w => (
+            {weekNums.map((w, idx) => (
               <span
                 key={w}
-                className="text-xs text-center theme-text-muted tabular-nums"
+                className="font-mono text-[10px] theme-text-muted whitespace-nowrap"
               >
-                {w === 1 || w % 4 === 0 ? `S${w}` : ''}
+                {weekMonthLabels[idx]}
               </span>
             ))}
           </div>
 
           <div className="space-y-1">
-            {DAYS_SHORT.map((dayLabel, d) => (
+            {DAYS_LETTER.map((dayLetter, d) => (
               <div
-                key={dayLabel}
+                key={d}
                 className="grid gap-1 items-center"
-                style={{ gridTemplateColumns: `44px repeat(${weekNums.length}, minmax(0, 1fr))` }}
+                style={{ gridTemplateColumns: `28px repeat(${weekNums.length}, minmax(0, 1fr))` }}
               >
-                <span className="text-xs font-medium theme-text-secondary">{dayLabel}</span>
+                <span className="font-mono text-[11px] font-medium theme-text-muted text-right pr-1.5">
+                  {dayLetter}
+                </span>
                 {weekNums.map(w => {
                   const cell = cellMap.get(`${w}-${d}`)!;
                   return renderCellButton(cell, 'w-full aspect-square');
@@ -549,41 +622,61 @@ const View6 = ({ data }: View6Props) => {
           </div>
         </div>
 
-        {/* Mobile (< 768px) : 7 colonnes (L→D) × N semaines */}
-        <div className="md:hidden">
-          <div
-            className="grid gap-1 mb-2 items-center"
-            style={{ gridTemplateColumns: '40px repeat(7, minmax(0, 1fr))' }}
-          >
-            <span />
+        {/* Mobile (< 768px) : calendrier mensuel 7 colonnes */}
+        <div className="md:hidden flex flex-col gap-2">
+          <div className="grid grid-cols-7 gap-1.5 text-center">
             {DAYS_LETTER.map((letter, idx) => (
-              <span key={idx} className="text-xs font-medium text-center theme-text-secondary">
+              <span key={idx} className="font-mono text-[11px] font-semibold theme-text-muted">
                 {letter}
               </span>
             ))}
           </div>
 
-          <div className="space-y-1">
-            {weekNums.map(w => (
-              <div
-                key={w}
-                className="grid gap-1 items-center"
-                style={{ gridTemplateColumns: '40px repeat(7, minmax(0, 1fr))' }}
-              >
-                <span className="text-xs theme-text-muted tabular-nums">
-                  {w === 1 || w % 4 === 0 ? `S${w}` : ''}
-                </span>
-                {DAYS_LETTER.map((_, d) => {
-                  const cell = cellMap.get(`${w}-${d}`)!;
-                  return renderCellButton(cell, 'w-full h-5');
-                })}
-              </div>
-            ))}
+          <div className="grid grid-cols-7 gap-1.5">
+            {mobileMonthGrid.map((item, idx) => {
+              if (item.dayNum === null) {
+                return <div key={`empty-${idx}`} />;
+              }
+              const cell = item.cell;
+              const hasData = Boolean(cell?.hasData);
+              const level: HeatLevel = cell ? cell.level : 'empty';
+              const isPinned = cell ? pinnedKey === cell.key : false;
+
+              return (
+                <button
+                  key={item.dateStr}
+                  type="button"
+                  disabled={!hasData}
+                  onClick={() => cell && hasData && setPinnedKey(prev => (prev === cell.key ? null : cell.key))}
+                  aria-label={
+                    cell && hasData
+                      ? `${formatDateFr(item.dateStr)} : ${formatMetricValue(metric, cell.valN)}`
+                      : `${formatDateFr(item.dateStr)} : aucune donnée`
+                  }
+                  className={`heatmap-cell h-9 rounded-[6px] font-mono text-xs font-semibold tabular-nums ${
+                    isPinned ? 'heatmap-cell-selected' : ''
+                  }`}
+                  style={{
+                    backgroundColor: LEVEL_BG[level],
+                    color:
+                      level === 'better-2' || level === 'worse-2'
+                        ? '#FFFFFF'
+                        : level === 'empty'
+                          ? '#9CA3AF'
+                          : 'var(--text-primary)',
+                    boxShadow: level === 'empty' ? 'inset 0 0 0 1px var(--border-subtle)' : undefined,
+                    cursor: hasData ? 'pointer' : 'default',
+                  }}
+                >
+                  {item.dayNum}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {/* Légende */}
-        <div className="legend-bar mt-3 pt-3 border-t theme-border">
+        <div className="legend-bar pt-3 border-t theme-border">
           <span className="text-xs theme-text-muted">Mieux</span>
           <span className="w-3.5 h-3.5 rounded-sm" style={{ backgroundColor: LEVEL_BG['better-2'] }} title="Très favorable" />
           <span className="w-3.5 h-3.5 rounded-sm" style={{ backgroundColor: LEVEL_BG['better-1'] }} title="Favorable" />
@@ -604,10 +697,10 @@ const View6 = ({ data }: View6Props) => {
           </span>
         </div>
 
-        {/* Zone aperçu / détail extensible sous la heatmap (Desktop / Tablette >= 768px) */}
-        <div className="hidden md:block mt-4">
+        {/* Zone aperçu / détail extensible sous la heatmap (Desktop >= 768px) */}
+        <div className="hidden md:block">
           {pinnedCell && pinnedCell.hasData ? (
-            <div className="theme-card-alt p-4 rounded-lg" aria-label="Détail de la journée sélectionnée">
+            <div className="theme-card-alt p-4 rounded-[8px]" aria-label="Détail de la journée sélectionnée">
               <DayDetailPanel
                 cell={pinnedCell}
                 currentYear={currentYear}
@@ -617,30 +710,30 @@ const View6 = ({ data }: View6Props) => {
               />
             </div>
           ) : (
-            <div className="theme-card-alt px-4 py-2.5 rounded-lg min-h-[48px] flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="theme-card-alt px-4 py-2.5 rounded-[8px] min-h-[44px] flex flex-wrap items-center justify-between gap-3 text-xs">
               {hoveredCell && hoveredCell.hasData ? (
                 <>
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-semibold text-primary">
                       {DAYS_FULL[hoveredCell.dayIdx]} {formatShortDateFr(hoveredCell.date)}
                     </span>
-                    <span className="theme-text-muted tabular-nums">Semaine {hoveredCell.week}</span>
+                    <span className="font-mono theme-text-muted tabular-nums">S{hoveredCell.week}</span>
                   </div>
                   <div className="flex items-center gap-3 flex-wrap tabular-nums">
-                    <span className="theme-text-secondary">
+                    <span className="theme-text-secondary font-mono">
                       {currentYear} : <strong className="text-primary">{formatMetricValue(metric, hoveredCell.valN)}</strong>
                     </span>
-                    <span className="theme-text-muted">
+                    <span className="theme-text-muted font-mono">
                       {previousYear} : {formatMetricValue(metric, hoveredCell.valN1)}
                     </span>
                     {hoveredCell.gapPct !== null ? (
                       <span
-                        className="status-pill"
+                        className="status-pill font-mono"
                         style={{
                           color: isPositiveLevel(hoveredCell.level)
-                            ? 'var(--status-positive)'
+                            ? 'var(--status-positive-fg)'
                             : isNegativeLevel(hoveredCell.level)
-                              ? 'var(--status-negative)'
+                              ? 'var(--status-negative-fg)'
                               : 'var(--text-secondary)',
                           backgroundColor: isPositiveLevel(hoveredCell.level)
                             ? 'var(--status-positive-bg)'
@@ -659,11 +752,11 @@ const View6 = ({ data }: View6Props) => {
               ) : (
                 <>
                   <span className="theme-text-secondary">
-                    Cliquez sur un jour pour afficher vols, délais et causes détaillées
+                    Survolez ou cliquez sur un jour pour afficher le détail ({daysWithData} jours consolidés)
                   </span>
-                  <div className="flex items-center gap-4 tabular-nums">
+                  <div className="flex items-center gap-4 tabular-nums font-mono">
                     <span>
-                      <strong style={{ color: 'var(--status-positive)' }}>{stats.better}</strong> jours meilleurs
+                      <strong style={{ color: 'var(--status-positive)' }}>{stats.better}</strong> meilleurs
                     </span>
                     <span>
                       <strong className="text-primary">{stats.neutral}</strong> neutres
@@ -678,20 +771,20 @@ const View6 = ({ data }: View6Props) => {
           )}
         </div>
 
-        {/* Bandeau synthèse fixe sous la heatmap (Mobile < 768px) */}
-        <div className="md:hidden theme-card-alt px-3 py-2.5 rounded-lg mt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+        {/* Bandeau synthèse mobile */}
+        <div className="md:hidden theme-card-alt px-3 py-2.5 rounded-[8px] flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="theme-text-secondary">
-            Touchez un jour pour afficher son détail
+            Touchez un jour pour son détail
           </span>
-          <div className="flex items-center gap-3 tabular-nums">
+          <div className="flex items-center gap-3 tabular-nums font-mono">
             <span>
-              <strong style={{ color: 'var(--status-positive)' }}>{stats.better}</strong> meilleurs
+              <strong style={{ color: 'var(--status-positive)' }}>{stats.better}</strong>+
             </span>
             <span>
-              <strong className="text-primary">{stats.neutral}</strong> neutres
+              <strong className="text-primary">{stats.neutral}</strong>=
             </span>
             <span>
-              <strong style={{ color: 'var(--status-negative)' }}>{stats.worse}</strong> moins bons
+              <strong style={{ color: 'var(--status-negative)' }}>{stats.worse}</strong>−
             </span>
           </div>
         </div>

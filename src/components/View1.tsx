@@ -1,9 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  ReferenceLine, Cell
+  ReferenceLine, Cell,
 } from 'recharts';
-import { getAnnualSeries, getLastCompleteWeek, computeAnnualKPIs, getDataIsoYear, type AccData } from '../utils/dataHelpers';
+import {
+  computeDailyAnnualKPIs,
+  getAnnualSeries,
+  getDataIsoYear,
+  getLastCompleteWeek,
+  type AccData,
+} from '../utils/dataHelpers';
 import { CAUSE_COLORS } from '../utils/theme';
 import { useIsMobile } from '../hooks/useIsMobile';
 
@@ -12,11 +18,9 @@ const formatNumber = (value: number | undefined | null): string => {
   return value.toLocaleString('fr-FR');
 };
 
-// Couleurs de l'écartogramme
-const COLOR_BETTER = 'var(--status-positive)'; // vert : N sous N-1 (mieux)
-const COLOR_WORSE = 'var(--status-negative)';  // rouge : N au-dessus de N-1 (moins bien)
+const COLOR_BETTER = 'var(--status-positive)';
+const COLOR_WORSE = 'var(--status-negative)';
 
-// Tooltip pour l'écartogramme
 interface GapTooltipProps {
   active?: boolean;
   payload?: any[];
@@ -35,25 +39,25 @@ const GapTooltip = ({ active, payload }: GapTooltipProps) => {
 
   return (
     <div className="tooltip">
-      <div className="tooltip-title">
+      <div className="tooltip-title font-mono">
         Semaine {data.week}
       </div>
       <div className="grid-2-auto">
-        <span className="text-accent-amber font-medium">{currentYear}</span>
-        <span className="text-right tabular-nums">
+        <span className="font-medium" style={{ color: COLOR_BETTER }}>{currentYear}</span>
+        <span className="text-right font-mono tabular-nums">
           {data.delayN !== null ? `${data.delayN.toFixed(2)} min` : 'N/A'}
         </span>
-        <span className="text-accent-cyan font-medium">{previousYear}</span>
-        <span className="text-right tabular-nums" style={{ opacity: 0.8 }}>
+        <span className="theme-text-secondary font-medium">{previousYear}</span>
+        <span className="text-right font-mono tabular-nums" style={{ opacity: 0.8 }}>
           {data.delayN1 !== null ? `${data.delayN1.toFixed(2)} min` : 'N/A'}
         </span>
         <div className="divider-y" style={{ gridColumn: 'span 2' }} />
         <span className="font-semibold" style={{ color }}>Écart</span>
-        <span className="text-right font-bold tabular-nums" style={{ color }}>
+        <span className="text-right font-mono font-bold tabular-nums" style={{ color }}>
           {data.gapPct >= 0 ? '+' : ''}{data.gapPct.toFixed(1)}%
         </span>
       </div>
-      <div className="mt-2 text-xs font-medium" style={{ color }}>
+      <div className="mt-2 text-xs font-semibold" style={{ color }}>
         {isBetter ? `Mieux que ${previousYear}` : `Moins bien que ${previousYear}`}
       </div>
     </div>
@@ -76,6 +80,7 @@ const View1 = ({ data, isActive }: View1Props) => {
       return next;
     });
   };
+
   const currentYear = getDataIsoYear(data);
   const previousYear = currentYear - 1;
 
@@ -85,12 +90,10 @@ const View1 = ({ data, isActive }: View1Props) => {
     flightsPrev,
     delaysPerFlight,
     delaysPerFlightPrev,
-    delaysByCause: { capacityStaffing, weather, other, disruption },
   } = getAnnualSeries(data);
 
   const lastWeekWithData = getLastCompleteWeek(data);
 
-  // ─── Données de l'écartogramme ───
   const gapData = useMemo(() => {
     return weeks
       .map((w, idx) => {
@@ -115,34 +118,30 @@ const View1 = ({ data, isActive }: View1Props) => {
       .filter(d => d.week <= lastWeekWithData);
   }, [weeks, flights, flightsPrev, delaysPerFlight, delaysPerFlightPrev, lastWeekWithData, currentYear]);
 
-  // Bornes Y symétriques autour de 0
   const maxAbs = Math.max(
     10,
     ...gapData.map(d => Math.abs(d.gapPct || 0))
   );
   const yBound = Math.ceil(maxAbs / 10) * 10;
 
-  // Stats utiles pour les points clés
   const goodWeeksCount = gapData.filter(d => d.gapPct !== null && d.gapPct <= 0).length;
   const badWeeksCount = gapData.filter(d => d.gapPct !== null && d.gapPct > 0).length;
   const totalWeeks = goodWeeksCount + badWeeksCount;
 
-  const kpis = useMemo(() => {
-    return computeAnnualKPIs(data, lastWeekWithData);
-  }, [data, lastWeekWithData]);
+  const dailyKpis = useMemo(() => computeDailyAnnualKPIs(data), [data]);
 
   const causesBreakdown = useMemo(() => {
     const causes = [
-      { key: 'Capacity / Staffing', value: capacityStaffing.slice(0, lastWeekWithData).reduce((a, b) => a + (b || 0), 0), color: CAUSE_COLORS.capacity },
-      { key: 'Weather', value: weather.slice(0, lastWeekWithData).reduce((a, b) => a + (b || 0), 0), color: CAUSE_COLORS.weather },
-      { key: 'Other', value: other.slice(0, lastWeekWithData).reduce((a, b) => a + (b || 0), 0), color: CAUSE_COLORS.other },
-      { key: 'Disruption', value: disruption.slice(0, lastWeekWithData).reduce((a, b) => a + (b || 0), 0), color: CAUSE_COLORS.disruption },
+      { key: 'Capacity / Staffing', shortLabel: 'Capacity', value: dailyKpis.causes.capacity, color: CAUSE_COLORS.capacity },
+      { key: 'Weather', shortLabel: 'Weather', value: dailyKpis.causes.weather, color: CAUSE_COLORS.weather },
+      { key: 'Other', shortLabel: 'Other', value: dailyKpis.causes.other, color: CAUSE_COLORS.other },
+      { key: 'Disruption', shortLabel: 'Disruption', value: dailyKpis.causes.disruption, color: CAUSE_COLORS.disruption },
     ];
     const total = causes.reduce((sum, c) => sum + c.value, 0) || 1;
     return [...causes]
       .sort((a, b) => b.value - a.value)
       .map(c => ({ ...c, pct: (c.value / total) * 100 }));
-  }, [capacityStaffing, weather, other, disruption, lastWeekWithData]);
+  }, [dailyKpis]);
 
   const { bestWeek, worstWeek } = useMemo(() => {
     const valid = gapData.filter(d => d.gapPct !== null);
@@ -158,31 +157,35 @@ const View1 = ({ data, isActive }: View1Props) => {
 
   const recentTrend = useMemo(() => {
     const validDelays = gapData.filter(d => d.delayN !== null);
-    if (validDelays.length < 4 || kpis.avgDelay <= 0) return null;
+    if (validDelays.length < 4 || dailyKpis.avgDelay <= 0) return null;
     const last4 = validDelays.slice(-4);
     const recentAvg = last4.reduce((sum, d) => sum + (d.delayN ?? 0), 0) / 4;
-    const deltaPct = ((recentAvg - kpis.avgDelay) / kpis.avgDelay) * 100;
+    const deltaPct = ((recentAvg - dailyKpis.avgDelay) / dailyKpis.avgDelay) * 100;
     return { recentAvg, deltaPct };
-  }, [gapData, kpis.avgDelay]);
+  }, [gapData, dailyKpis.avgDelay]);
 
   const dominantCause = causesBreakdown[0];
   const goodPct = totalWeeks > 0 ? (goodWeeksCount / totalWeeks) * 100 : 0;
 
   const trafficDelaySentence = (() => {
-    const flightsAbs = Math.abs(kpis.flightsPct).toFixed(2);
-    const vols = formatNumber(kpis.flights);
-    const avg = kpis.avgDelay.toFixed(2);
-    if (kpis.flightsPct >= 0 && kpis.avgDelayPct < 0) {
-      return `Malgré un trafic en hausse de +${flightsAbs}% (${vols} vols), le délai moyen recule à ${avg} min/vol.`;
+    const flightsAbs = Math.abs(dailyKpis.flightsPct).toFixed(2);
+    const flightsSign = dailyKpis.flightsPct >= 0 ? '+' : '-';
+    const vols = formatNumber(dailyKpis.flights);
+    const avg = dailyKpis.avgDelay.toFixed(2);
+    if (dailyKpis.flightsPct >= 0 && dailyKpis.avgDelayPct < 0) {
+      return `Trafic en hausse (${flightsSign}${flightsAbs}%, ${vols} vols), délai moyen en recul à ${avg} min/vol.`;
     }
-    if (kpis.flightsPct >= 0 && kpis.avgDelayPct >= 0) {
-      return `Porté par un trafic en hausse de +${flightsAbs}% (${vols} vols), le délai moyen atteint ${avg} min/vol.`;
+    if (dailyKpis.flightsPct >= 0 && dailyKpis.avgDelayPct >= 0) {
+      return `Trafic en hausse (${flightsSign}${flightsAbs}%, ${vols} vols), délai moyen à ${avg} min/vol.`;
     }
-    if (kpis.avgDelayPct < 0) {
-      return `Avec un trafic en retrait de ${flightsAbs}% (${vols} vols), le délai moyen baisse à ${avg} min/vol.`;
+    if (dailyKpis.avgDelayPct < 0) {
+      return `Trafic en retrait (-${flightsAbs}%, ${vols} vols), délai moyen en baisse à ${avg} min/vol.`;
     }
-    return `Malgré un trafic en retrait de ${flightsAbs}% (${vols} vols), le délai moyen monte à ${avg} min/vol.`;
+    return `Malgré un trafic en retrait (-${flightsAbs}%, ${vols} vols), le délai moyen atteint ${avg} min/vol.`;
   })();
+
+  const signalsCount =
+    2 + (totalWeeks > 0 ? 1 : 0) + (recentTrend ? 1 : 0) + (bestWeek && worstWeek ? 1 : 0);
 
   useEffect(() => {
     if (isActive) {
@@ -192,256 +195,319 @@ const View1 = ({ data, isActive }: View1Props) => {
   }, [isActive]);
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Écartogramme */}
-        <div className="theme-card p-5 rounded-lg lg:col-span-2">
-          <div className="flex justify-between items-start mb-4 flex-wrap gap-2">
-            <div>
-              <h3 className="text-base font-semibold text-primary">
-                Écart de Délai Moyen / Vol : Semaine par Semaine
-              </h3>
-              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                Écart (%) de {currentYear} par rapport à {previousYear}
-              </p>
-            </div>
-            <div className="flex items-center gap-1 text-xs theme-text-secondary">
-              <button
-                type="button"
-                onClick={() => toggleGroup('better')}
-                aria-pressed={!hiddenGroups.has('better')}
-                className={`legend-btn focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
-                  hiddenGroups.has('better') ? 'legend-btn-hidden' : ''
-                }`}
-              >
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLOR_BETTER }} />
-                <span>Mieux que {previousYear}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => toggleGroup('worse')}
-                aria-pressed={!hiddenGroups.has('worse')}
-                className={`legend-btn focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
-                  hiddenGroups.has('worse') ? 'legend-btn-hidden' : ''
-                }`}
-              >
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLOR_WORSE }} />
-                <span>Moins bien</span>
-              </button>
-            </div>
+    <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch gap-4 sm:gap-6">
+      {/* Colonne gauche (7 cols) : Écartogramme hebdomadaire */}
+      <section className="lg:col-span-7 theme-card p-4 sm:p-6 flex flex-col justify-between gap-4">
+        <header className="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <h2 className="font-headline text-base sm:text-xl font-semibold text-primary">
+              Écart de Délai Moyen / Vol : Semaine par Semaine
+            </h2>
+            <p className="text-xs sm:text-[13px] mt-0.5 theme-text-secondary">
+              Écart (%) de {currentYear} par rapport à {previousYear}
+            </p>
           </div>
-
-          <div style={{ width: '100%', height: isMobile ? 280 : 380 }}>
-            <ResponsiveContainer>
-              <BarChart data={gapData} margin={{ top: 10, right: isMobile ? 8 : 16, left: 0, bottom: 10 }}>
-                <CartesianGrid strokeDasharray="2 4" stroke="var(--border-subtle)" vertical={false} />
-                <XAxis
-                  dataKey="week"
-                  stroke="var(--text-muted)"
-                  type="category"
-                  domain={[1, lastWeekWithData]}
-                  ticks={Array.from({ length: lastWeekWithData }, (_, i) => i + 1)}
-                  interval={Math.max(0, Math.floor(lastWeekWithData / (isMobile ? 8 : 15)) - 1)}
-                  tick={{ fontSize: 11 }}
-                  tickLine={false}
-                  axisLine={{ stroke: 'var(--border-color)' }}
-                />
-                <YAxis
-                  stroke="var(--text-muted)"
-                  domain={[-yBound, yBound]}
-                  ticks={[-yBound, -yBound / 2, 0, yBound / 2, yBound]}
-                  tickFormatter={(v) => `${v}%`}
-                  width={isMobile ? 40 : 50}
-                  tick={{ fontSize: 11 }}
-                  tickLine={false}
-                  axisLine={false}
-                />
-                <Tooltip content={<GapTooltip />} cursor={{ fill: 'var(--bg-hover)' }} />
-                <ReferenceLine y={0} stroke="var(--border-color)" strokeWidth={1.5} />
-
-                <Bar dataKey="gapPct" radius={[4, 4, 0, 0]} maxBarSize={24}>
-                  {gapData.map((entry, index) => {
-                    const isBetter = (entry.gapPct ?? 0) <= 0;
-                    const isDimmed = hiddenGroups.has(isBetter ? 'better' : 'worse');
-                    return (
-                      <Cell
-                        key={`cell-${index}`}
-                        fill={isBetter ? COLOR_BETTER : COLOR_WORSE}
-                        fillOpacity={isDimmed ? 0.08 : 1}
-                      />
-                    );
-                  })}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="flex items-center gap-1 text-xs theme-text-secondary">
+            <button
+              type="button"
+              onClick={() => toggleGroup('better')}
+              aria-pressed={!hiddenGroups.has('better')}
+              className={`legend-btn focus:outline-none ${
+                hiddenGroups.has('better') ? 'legend-btn-hidden' : ''
+              }`}
+            >
+              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLOR_BETTER }} />
+              <span>Mieux que {previousYear}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleGroup('worse')}
+              aria-pressed={!hiddenGroups.has('worse')}
+              className={`legend-btn focus:outline-none ${
+                hiddenGroups.has('worse') ? 'legend-btn-hidden' : ''
+              }`}
+            >
+              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLOR_WORSE }} />
+              <span>Moins bien</span>
+            </button>
           </div>
+        </header>
 
-          {/* Bandeau récap */}
-          {totalWeeks > 0 && (
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-xs"
-              style={{ color: 'var(--text-secondary)' }}>
-              <span>
-                <strong style={{ color: COLOR_BETTER }}>{goodWeeksCount}</strong> semaines meilleures
-              </span>
-              <span>
-                <strong style={{ color: COLOR_WORSE }}>{badWeeksCount}</strong> semaines moins bonnes
-              </span>
-              <span>
-                Soit <strong className="text-primary">
-                  {((goodWeeksCount / totalWeeks) * 100).toFixed(0)}%
-                </strong> de semaines en amélioration
-              </span>
-            </div>
-          )}
+        <div style={{ width: '100%', height: isMobile ? 250 : 340 }}>
+          <ResponsiveContainer>
+            <BarChart data={gapData} margin={{ top: 10, right: isMobile ? 6 : 14, left: 0, bottom: 6 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
+              <XAxis
+                dataKey="week"
+                stroke="var(--text-muted)"
+                type="category"
+                domain={[1, lastWeekWithData]}
+                ticks={Array.from({ length: lastWeekWithData }, (_, i) => i + 1)}
+                tickFormatter={(v) => `S${v}`}
+                interval={Math.max(0, Math.floor(lastWeekWithData / (isMobile ? 7 : 10)) - 1)}
+                tick={{ fontSize: 10, fontFamily: 'var(--font-mono)' }}
+                tickLine={false}
+                axisLine={{ stroke: 'var(--outline-strong)' }}
+              />
+              <YAxis
+                stroke="var(--text-muted)"
+                domain={[-yBound, yBound]}
+                ticks={[-yBound, -yBound / 2, 0, yBound / 2, yBound]}
+                tickFormatter={(v) => `${v}%`}
+                width={isMobile ? 42 : 50}
+                tick={{ fontSize: 10, fontFamily: 'var(--font-mono)' }}
+                tickLine={false}
+                axisLine={false}
+              />
+              <Tooltip content={<GapTooltip />} cursor={{ fill: 'var(--bg-hover)' }} />
+              <ReferenceLine y={0} stroke="var(--outline-strong)" strokeWidth={1.2} />
+
+              <Bar dataKey="gapPct" radius={[3, 3, 0, 0]} maxBarSize={20}>
+                {gapData.map((entry, index) => {
+                  const isBetter = (entry.gapPct ?? 0) <= 0;
+                  const isDimmed = hiddenGroups.has(isBetter ? 'better' : 'worse');
+                  return (
+                    <Cell
+                      key={`cell-${index}`}
+                      fill={isBetter ? COLOR_BETTER : COLOR_WORSE}
+                      fillOpacity={isDimmed ? 0.1 : 1}
+                    />
+                  );
+                })}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
         </div>
 
-        {/* Carte "Points Clés" */}
-        <div className="theme-card p-5 rounded-lg flex flex-col justify-between gap-4">
-          <div>
-            <h3 className="text-base font-semibold mb-4 flex items-center gap-2 text-primary">
-              <svg className="w-5 h-5" style={{ color: 'var(--accent-amber)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              Points Clés
-            </h3>
+        {totalWeeks > 0 && (
+          <footer className="border-t theme-border pt-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-[13px]">
+            <div className="flex items-center gap-4 sm:gap-6 tabular-nums">
+              <span className="theme-text-secondary">
+                <strong className="font-semibold" style={{ color: COLOR_BETTER }}>{goodWeeksCount}</strong> semaines meilleures
+              </span>
+              <span className="theme-text-secondary">
+                <strong className="font-semibold" style={{ color: COLOR_WORSE }}>{badWeeksCount}</strong> moins bonnes
+              </span>
+            </div>
+            <span className="font-semibold text-primary tabular-nums">
+              Soit <strong style={{ color: COLOR_BETTER }}>{goodPct.toFixed(0)}%</strong> en amélioration
+            </span>
+          </footer>
+        )}
+      </section>
 
-            <ul className="divide-y text-sm" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}>
-              {/* 1. Trafic & délai contextuel */}
-              <li className="py-3 first:pt-0 flex items-start justify-between gap-3">
+      {/* Colonne droite (5 cols) : Points Clés + Répartition des causes */}
+      <section className="lg:col-span-5 theme-card p-4 sm:p-6 flex flex-col justify-between gap-4">
+        <div className="flex flex-col gap-3">
+          <header className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span
+                className="material-symbols-outlined text-[20px]"
+                style={{ color: 'var(--accent-amber)' }}
+                aria-hidden="true"
+              >
+                insights
+              </span>
+              <h2 className="font-headline text-base sm:text-xl font-semibold text-primary">
+                Points Clés
+              </h2>
+            </div>
+            <span className="font-mono text-xs theme-text-muted tabular-nums">
+              {signalsCount} signaux
+            </span>
+          </header>
+
+          <ul className="flex flex-col gap-2 text-xs sm:text-[13px]">
+            {/* 1. Trafic & délai */}
+            <li
+              className="flex items-center justify-between gap-3 p-2.5 rounded-[8px]"
+              style={{ backgroundColor: 'var(--bg-card-alt)' }}
+            >
+              <div className="flex items-start gap-2.5 min-w-0">
+                <span
+                  className="material-symbols-outlined text-[18px] shrink-0 mt-0.5"
+                  style={{ color: dailyKpis.avgDelayPct <= 0 ? COLOR_BETTER : COLOR_WORSE }}
+                  aria-hidden="true"
+                >
+                  {dailyKpis.avgDelayPct <= 0 ? 'trending_down' : 'trending_up'}
+                </span>
+                <span className="leading-snug text-primary">{trafficDelaySentence}</span>
+              </div>
+              <span
+                className="px-2.5 py-0.5 rounded-full font-mono text-xs font-semibold tabular-nums shrink-0"
+                style={{
+                  color: dailyKpis.avgDelayPct <= 0 ? 'var(--status-positive-fg)' : 'var(--status-negative-fg)',
+                  backgroundColor: dailyKpis.avgDelayPct <= 0 ? 'var(--status-positive-bg)' : 'var(--status-negative-bg)',
+                }}
+              >
+                {dailyKpis.avgDelayPct >= 0 ? '+' : ''}{dailyKpis.avgDelayPct.toFixed(1)}%
+              </span>
+            </li>
+
+            {/* 2. Régularité hebdomadaire */}
+            {totalWeeks > 0 && (
+              <li
+                className="flex items-center justify-between gap-3 p-2.5 rounded-[8px]"
+                style={{ backgroundColor: 'var(--bg-card-alt)' }}
+              >
                 <div className="flex items-start gap-2.5 min-w-0">
-                  <svg className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent-cyan)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                  </svg>
-                  <span className="leading-snug">{trafficDelaySentence}</span>
+                  <span
+                    className="material-symbols-outlined text-[18px] shrink-0 mt-0.5"
+                    style={{ color: goodPct >= 50 ? COLOR_BETTER : COLOR_WORSE }}
+                    aria-hidden="true"
+                  >
+                    check_circle
+                  </span>
+                  <span className="leading-snug text-primary">
+                    <strong className="font-semibold">{goodWeeksCount} semaines sur {totalWeeks}</strong> affichent un délai meilleur qu’en {previousYear}.
+                  </span>
                 </div>
                 <span
-                  className="status-pill shrink-0"
+                  className="px-2.5 py-0.5 rounded-full font-mono text-xs font-semibold tabular-nums shrink-0"
                   style={{
-                    color: kpis.avgDelayPct < 0 ? COLOR_BETTER : COLOR_WORSE,
-                    backgroundColor: kpis.avgDelayPct < 0 ? 'var(--status-positive-bg)' : 'var(--status-negative-bg)',
+                    color: goodPct >= 50 ? 'var(--status-positive-fg)' : 'var(--status-negative-fg)',
+                    backgroundColor: goodPct >= 50 ? 'var(--status-positive-bg)' : 'var(--status-negative-bg)',
                   }}
                 >
-                  {kpis.avgDelayPct >= 0 ? '+' : ''}{kpis.avgDelayPct.toFixed(1)}%
+                  {goodPct.toFixed(0)}%
                 </span>
               </li>
+            )}
 
-              {/* 2. Régularité hebdomadaire */}
-              {totalWeeks > 0 && (
-                <li className="py-3 flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-2.5 min-w-0">
-                    <svg className="w-4 h-4 shrink-0 mt-0.5" style={{ color: COLOR_BETTER }} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span className="leading-snug">
-                      <strong className="text-primary">{goodWeeksCount}</strong> semaines sur {totalWeeks} affichent un délai meilleur qu’en {previousYear}.
-                    </span>
-                  </div>
+            {/* 3. Dynamique récente */}
+            {recentTrend && (
+              <li
+                className="flex items-center justify-between gap-3 p-2.5 rounded-[8px]"
+                style={{ backgroundColor: 'var(--bg-card-alt)' }}
+              >
+                <div className="flex items-start gap-2.5 min-w-0">
                   <span
-                    className="status-pill shrink-0"
-                    style={{
-                      color: goodPct >= 50 ? COLOR_BETTER : COLOR_WORSE,
-                      backgroundColor: goodPct >= 50 ? 'var(--status-positive-bg)' : 'var(--status-negative-bg)',
-                    }}
+                    className="material-symbols-outlined text-[18px] shrink-0 mt-0.5"
+                    style={{ color: recentTrend.deltaPct <= 0 ? COLOR_BETTER : COLOR_WORSE }}
+                    aria-hidden="true"
                   >
-                    {goodPct.toFixed(0)}%
+                    schedule
                   </span>
-                </li>
-              )}
+                  <span className="leading-snug text-primary">
+                    Sur les 4 dernières semaines, le délai moyen (<strong className="font-semibold">{recentTrend.recentAvg.toFixed(2)} min/vol</strong>){' '}
+                    {Math.abs(recentTrend.deltaPct) < 5
+                      ? 'reste proche de la moyenne annuelle.'
+                      : recentTrend.deltaPct < 0
+                        ? 's’améliore nettement.'
+                        : 'se tend par rapport à la moyenne.'}
+                  </span>
+                </div>
+                <span
+                  className="px-2.5 py-0.5 rounded-full font-mono text-xs font-semibold tabular-nums shrink-0"
+                  style={{
+                    color: recentTrend.deltaPct <= 0 ? 'var(--status-positive-fg)' : 'var(--status-negative-fg)',
+                    backgroundColor: recentTrend.deltaPct <= 0 ? 'var(--status-positive-bg)' : 'var(--status-negative-bg)',
+                  }}
+                >
+                  {recentTrend.deltaPct >= 0 ? '+' : ''}{recentTrend.deltaPct.toFixed(0)}%
+                </span>
+              </li>
+            )}
 
-              {/* 3. Dynamique récente (4 dernières semaines) */}
-              {recentTrend && (
-                <li className="py-3 flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-2.5 min-w-0">
-                    <svg className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent-amber)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span className="leading-snug">
-                      Sur les 4 dernières semaines, le délai moyen ({recentTrend.recentAvg.toFixed(2)} min/vol){' '}
-                      {Math.abs(recentTrend.deltaPct) < 5
-                        ? 'reste proche de'
-                        : recentTrend.deltaPct < 0
-                          ? 's’améliore par rapport à'
-                          : 'se tend par rapport à'}{' '}
-                      la moyenne annuelle.
-                    </span>
-                  </div>
+            {/* 4. Semaines extrêmes */}
+            {bestWeek && worstWeek && (
+              <li
+                className="flex items-center justify-between gap-3 p-2.5 rounded-[8px]"
+                style={{ backgroundColor: 'var(--bg-card-alt)' }}
+              >
+                <div className="flex items-start gap-2.5 min-w-0">
                   <span
-                    className="status-pill shrink-0"
-                    style={{
-                      color: recentTrend.deltaPct <= 0 ? COLOR_BETTER : COLOR_WORSE,
-                      backgroundColor: recentTrend.deltaPct <= 0 ? 'var(--status-positive-bg)' : 'var(--status-negative-bg)',
-                    }}
+                    className="material-symbols-outlined text-[18px] shrink-0 mt-0.5"
+                    style={{ color: COLOR_WORSE }}
+                    aria-hidden="true"
                   >
-                    {recentTrend.deltaPct >= 0 ? '+' : ''}{recentTrend.deltaPct.toFixed(0)}%
+                    swap_vert
                   </span>
-                </li>
-              )}
-
-              {/* 4. Semaines extrêmes */}
-              {bestWeek && worstWeek && (
-                <li className="py-3 flex items-start gap-2.5">
-                  <svg className="w-4 h-4 shrink-0 mt-0.5 theme-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-                  </svg>
-                  <span className="leading-snug">
-                    Meilleure performance en{' '}
-                    <strong className="tabular-nums" style={{ color: COLOR_BETTER }}>
+                  <span className="leading-snug text-primary">
+                    Meilleure perf. en{' '}
+                    <strong className="font-mono tabular-nums" style={{ color: COLOR_BETTER }}>
                       S{bestWeek.week} ({(bestWeek.gapPct ?? 0) > 0 ? '+' : ''}{(bestWeek.gapPct ?? 0).toFixed(1)}%)
-                    </strong>,
-                    semaine la plus tendue en{' '}
-                    <strong className="tabular-nums" style={{ color: COLOR_WORSE }}>
+                    </strong>
+                    , pic en{' '}
+                    <strong className="font-mono tabular-nums" style={{ color: COLOR_WORSE }}>
                       S{worstWeek.week} ({(worstWeek.gapPct ?? 0) > 0 ? '+' : ''}{(worstWeek.gapPct ?? 0).toFixed(1)}%)
                     </strong>.
                   </span>
-                </li>
-              )}
-
-              {/* 5. Cause principale */}
-              <li className="py-3 last:pb-0 flex items-start justify-between gap-3">
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <svg className="w-4 h-4 shrink-0 mt-0.5" style={{ color: dominantCause.color }} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
-                  </svg>
-                  <span className="leading-snug">
-                    <strong style={{ color: dominantCause.color }}>{dominantCause.key}</strong> concentre la plus grande part des retards en {currentYear}.
-                  </span>
                 </div>
-                <span
-                  className="status-pill shrink-0"
-                  style={{
-                    color: dominantCause.color,
-                    backgroundColor: 'var(--bg-card-alt)',
-                  }}
-                >
-                  {dominantCause.pct.toFixed(0)}%
-                </span>
               </li>
-            </ul>
+            )}
+
+            {/* 5. Cause dominante */}
+            <li
+              className="flex items-center justify-between gap-3 p-2.5 rounded-[8px]"
+              style={{ backgroundColor: 'var(--bg-card-alt)' }}
+            >
+              <div className="flex items-start gap-2.5 min-w-0">
+                <span
+                  className="material-symbols-outlined text-[18px] shrink-0 mt-0.5"
+                  style={{ color: dominantCause.color }}
+                  aria-hidden="true"
+                >
+                  donut_large
+                </span>
+                <span className="leading-snug text-primary">
+                  <strong style={{ color: dominantCause.color }}>{dominantCause.key}</strong> concentre la plus grande part des retards en {currentYear}.
+                </span>
+              </div>
+              <span
+                className="px-2.5 py-0.5 rounded-full font-mono text-xs font-semibold tabular-nums shrink-0"
+                style={{
+                  color: 'var(--badge-info-fg)',
+                  backgroundColor: 'var(--badge-info-bg)',
+                }}
+              >
+                {dominantCause.pct.toFixed(0)}%
+              </span>
+            </li>
+          </ul>
+        </div>
+
+        {/* Répartition des causes (cumul journalier à date) */}
+        <div className="border-t theme-border pt-3.5 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] font-semibold text-primary">
+              Répartition des causes ({currentYear})
+            </span>
+            <span className="font-mono text-xs theme-text-muted tabular-nums">100%</span>
           </div>
 
-          {/* Barre compacte de répartition des 4 causes */}
-          <div className="pt-3 border-t theme-border">
-            <div className="h-2 rounded-full overflow-hidden flex gap-px mb-2" style={{ backgroundColor: 'var(--bg-card-alt)' }}>
-              {causesBreakdown.map(c => (
-                <div
-                  key={c.key}
-                  style={{ width: `${c.pct}%`, backgroundColor: c.color }}
-                  title={`${c.key} : ${c.pct.toFixed(1)}%`}
-                />
-              ))}
-            </div>
-            <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs theme-text-muted tabular-nums">
-              {causesBreakdown.map(c => (
-                <span key={c.key} className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
-                  <span>{c.key === 'Capacity / Staffing' ? 'Capacity' : c.key}</span>
-                  <strong className="text-primary">{c.pct.toFixed(0)}%</strong>
+          <div
+            className="w-full h-3 rounded-full overflow-hidden flex gap-0.5"
+            style={{ backgroundColor: 'var(--bg-container-high)' }}
+          >
+            {causesBreakdown.map(c => (
+              <div
+                key={c.key}
+                style={{ width: `${c.pct}%`, backgroundColor: c.color }}
+                title={`${c.key} : ${c.pct.toFixed(1)}%`}
+              />
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 pt-0.5">
+            {causesBreakdown.map(c => (
+              <div
+                key={c.key}
+                className="flex items-center justify-between px-2.5 py-1.5 rounded-[8px]"
+                style={{ backgroundColor: 'var(--bg-card-alt)' }}
+              >
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
+                  <span className="text-xs sm:text-[13px] text-primary truncate">{c.shortLabel}</span>
+                </div>
+                <span className="font-mono text-xs font-semibold text-primary tabular-nums ml-1">
+                  {c.pct.toFixed(0)}%
                 </span>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 };

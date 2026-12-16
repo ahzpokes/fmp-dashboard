@@ -28,6 +28,15 @@ const RadisLogo = () => (
   </span>
 );
 
+const formatShortTimestamp = (date: Date): string => {
+  if (isNaN(date.getTime())) return '';
+  const dd = String(date.getDate()).padStart(2, '0');
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const hh = String(date.getHours()).padStart(2, '0');
+  const min = String(date.getMinutes()).padStart(2, '0');
+  return `${dd}/${mm} ${hh}:${min}`;
+};
+
 const Header = ({
   selectedAcc,
   setSelectedAcc,
@@ -43,145 +52,161 @@ const Header = ({
     return { dsnaAccs: dsna, otherAccs: others };
   }, [accList]);
 
-  return (
-    <header className="flex flex-wrap justify-between items-center gap-3 sm:gap-4 pb-4 mb-5 border-b theme-border">
-      {/* Zone gauche : logo + RADAR + select ACC */}
-      <div className="flex items-center gap-3 sm:gap-4 flex-wrap min-w-0">
-        <div className="flex items-center gap-3 shrink-0">
-          <RadisLogo />
+  const compactWeekLabel = lastCompleteWeekLabel
+    ? lastCompleteWeekLabel.replace(/^Semaine\s+/i, 'S')
+    : '';
 
-          <svg
-            viewBox="0 0 680 170"
-            className="radis-text-svg"
-            style={{ width: '120px', height: '30px' }}
-            aria-hidden="true"
+  return (
+    <header
+      className="sticky top-0 z-20 border-b theme-border"
+      style={{ backgroundColor: 'var(--bg-card)' }}
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        {/* Ligne 1 : Logo RADIS + mot RADIS + Sélecteur ACC (+ bouton thème sur mobile) */}
+        <div className="flex items-center justify-between gap-2 sm:gap-4 min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <RadisLogo />
+
+              <svg
+                viewBox="0 0 680 170"
+                className="radis-text-svg w-[88px] h-[22px] sm:w-[120px] sm:h-[30px]"
+                aria-hidden="true"
+              >
+                <text
+                  x="340"
+                  y="150"
+                  textAnchor="middle"
+                  fontFamily="Arial Black, Helvetica, sans-serif"
+                  fontSize="170"
+                  fontWeight="900"
+                  fill="#1B3A5C"
+                  textLength="680"
+                  lengthAdjust="spacingAndGlyphs"
+                  className="radis-text-fill"
+                >
+                  RADIS
+                </text>
+              </svg>
+            </div>
+
+            <div
+              className="hidden sm:block h-6 w-px shrink-0"
+              style={{ backgroundColor: 'var(--border-color)' }}
+              aria-hidden="true"
+            />
+
+            <label className="inline-flex items-center min-w-0">
+              <span className="sr-only">Centre ACC</span>
+              <select
+                aria-label="Centre ACC"
+                value={selectedAcc}
+                onChange={(e) => setSelectedAcc(e.target.value)}
+                className="
+                  h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-[13px] font-semibold min-w-0 max-w-[148px] sm:max-w-xs
+                  rounded-[8px] border cursor-pointer
+                  focus:outline-none
+                "
+                style={{
+                  backgroundColor: 'var(--bg-card-alt)',
+                  color: 'var(--text-primary)',
+                  borderColor: 'var(--border-color)',
+                }}
+              >
+                {dsnaAccs.length > 0 && (
+                  <optgroup label="DSNA">
+                    {dsnaAccs.map((acc) => (
+                      <option key={acc} value={acc}>
+                        {acc}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+
+                {otherAccs.length > 0 && (
+                  <optgroup label="Eurocontrol ACC">
+                    {otherAccs.map((acc) => (
+                      <option key={acc} value={acc}>
+                        {acc}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+            </label>
+          </div>
+
+          {/* Bouton thème sur mobile uniquement (sur desktop il est dans la zone droite) */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
+            aria-label={theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
+            className="sm:hidden inline-flex items-center justify-center w-8 h-8 rounded-[8px] control-surface shrink-0"
           >
-            <text
-              x="340"
-              y="150"
-              textAnchor="middle"
-              fontFamily="Arial Black, Helvetica, sans-serif"
-              fontSize="170"
-              fontWeight="900"
-              fill="#1B3A5C"
-              textLength="680"
-              lengthAdjust="spacingAndGlyphs"
-              className="radis-text-fill"
-            >
-              RADIS
-            </text>
-          </svg>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              {theme === 'dark' ? 'light_mode' : 'dark_mode'}
+            </span>
+          </button>
         </div>
 
-        <select
-          value={selectedAcc}
-          onChange={(e) => setSelectedAcc(e.target.value)}
-          className="
-            h-10 px-3 text-sm font-semibold min-w-0 max-w-full
-            control-surface
-            focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500
-            cursor-pointer
-          "
-        >
-          {dsnaAccs.length > 0 && (
-            <optgroup label="DSNA">
-              {dsnaAccs.map((acc) => (
-                <option key={acc} value={acc}>
-                  {acc}
-                </option>
-              ))}
-            </optgroup>
-          )}
-
-          {otherAccs.length > 0 && (
-            <optgroup label="Eurocontrol ACC">
-              {otherAccs.map((acc) => (
-                <option key={acc} value={acc}>
-                  {acc}
-                </option>
-              ))}
-            </optgroup>
-          )}
-        </select>
-      </div>
-
-      {/* Zone droite : dernière mise à jour + toggle thème */}
-      <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-        <span className="text-xs italic theme-text-muted flex items-center gap-1 whitespace-nowrap">
-          <svg
-            className="w-3.5 h-3.5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
-          Mise à jour : {lastUpdate.toLocaleString('fr-FR')}
-        </span>
-
-        {lastCompleteWeekLabel && (
-          <span
-            className="text-xs font-semibold px-2.5 py-1 rounded-md whitespace-nowrap"
-            style={{
-              backgroundColor: 'var(--accent-amber-soft)',
-              color: 'var(--accent-amber)',
-            }}
-          >
-            {lastCompleteWeekLabel}
-          </span>
-        )}
-
-        <button
-          onClick={toggleTheme}
-          title={theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
-          aria-label={
-            theme === 'dark'
-              ? 'Passer en mode clair'
-              : 'Passer en mode sombre'
-          }
-          className="
-            p-2.5 control-surface
-            focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500
-          "
-        >
-          {theme === 'dark' ? (
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
+        {/* Ligne 2 mobile : pilule semaine + horodatage compact */}
+        <div className="flex sm:hidden items-center justify-between gap-2">
+          {compactWeekLabel ? (
+            <span
+              role="status"
+              className="inline-flex items-center px-2.5 py-0.5 rounded-full font-mono text-[11px] font-medium tabular-nums whitespace-nowrap"
+              style={{
+                backgroundColor: 'var(--accent-amber-soft)',
+                color: 'var(--accent-amber-fg)',
+              }}
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
-              />
-            </svg>
+              {compactWeekLabel}
+            </span>
           ) : (
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
-              />
-            </svg>
+            <span />
           )}
-        </button>
+          <span className="font-mono text-[11px] theme-text-muted tabular-nums whitespace-nowrap">
+            {formatShortTimestamp(lastUpdate)}
+          </span>
+        </div>
+
+        {/* Zone droite Desktop : horodatage + pilule semaine + toggle thème */}
+        <div className="hidden sm:flex items-center gap-2.5 flex-wrap">
+          <div className="flex items-center gap-1.5 theme-text-secondary px-2 py-1">
+            <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+              schedule
+            </span>
+            <span className="font-mono text-xs tabular-nums whitespace-nowrap">
+              MàJ {lastUpdate.toLocaleString('fr-FR')}
+            </span>
+          </div>
+
+          {lastCompleteWeekLabel && (
+            <span
+              role="status"
+              className="inline-flex items-center px-2.5 py-1 rounded-full font-mono text-xs font-medium tabular-nums whitespace-nowrap"
+              style={{
+                backgroundColor: 'var(--accent-amber-soft)',
+                color: 'var(--accent-amber-fg)',
+              }}
+            >
+              {lastCompleteWeekLabel}
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
+            aria-label={theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
+            className="inline-flex items-center justify-center w-9 h-9 rounded-[8px] control-surface shrink-0"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              {theme === 'dark' ? 'light_mode' : 'dark_mode'}
+            </span>
+          </button>
+        </div>
       </div>
     </header>
   );

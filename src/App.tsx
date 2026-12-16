@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
 import Header from './components/Header';
 import { useDynamicManifest } from './hooks/useDynamicManifest';
+import StatusBanner from './components/StatusBanner';
 import KPIGlobal from './components/KPIGlobal';
-import Tabs from './components/Tabs';
+import Tabs, { VALID_TABS } from './components/Tabs';
 import View1 from './components/View1';
 import View2 from './components/View2';
 import View3 from './components/View3';
@@ -101,6 +102,26 @@ function App() {
       window.history.replaceState({}, '', targetPath);
     }
   }, [selectedAcc]);
+
+  // Onglet actif synchronisé avec ?tab=
+  const [activeTab, setActiveTab] = useState<string>(() => {
+    const param = new URLSearchParams(window.location.search).get('tab');
+    if (param && VALID_TABS.has(param)) return param;
+    return 'view1';
+  });
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (activeTab === 'view1') {
+      url.searchParams.delete('tab');
+    } else {
+      url.searchParams.set('tab', activeTab);
+    }
+    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+    if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== nextUrl) {
+      window.history.replaceState({}, '', nextUrl);
+    }
+  }, [activeTab]);
 
   // Application du thème sur <html>
   useEffect(() => {
@@ -209,55 +230,54 @@ function App() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <div className="pt-3 sm:pt-4 px-3 sm:px-6 pb-24 sm:pb-6 max-w-screen-2xl mx-auto w-full flex-1 flex flex-col">
-        <Header
-          selectedAcc={selectedAcc}
-          setSelectedAcc={setSelectedAcc}
-          lastUpdate={lastUpdate}
-          accList={Object.keys(data).filter(k => k !== 'generated_at')}
-          lastCompleteWeekLabel={lastCompleteWeekLabel}
-          theme={theme}
-          toggleTheme={toggleTheme}
-        />
+      <Header
+        selectedAcc={selectedAcc}
+        setSelectedAcc={setSelectedAcc}
+        lastUpdate={lastUpdate}
+        accList={Object.keys(data).filter(k => k !== 'generated_at')}
+        lastCompleteWeekLabel={lastCompleteWeekLabel}
+        theme={theme}
+        toggleTheme={toggleTheme}
+      />
 
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col gap-4 sm:gap-6">
         {dataSource === 'local' && dataError && (
           <div
-            className="theme-card p-3 rounded-lg mb-4 text-sm flex items-center gap-2"
+            className="theme-card p-3 text-sm flex items-center gap-2"
             style={{ color: 'var(--accent-amber)' }}
           >
-            <svg
-              className="w-4 h-4 shrink-0"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M12 9v2m0 4h.01M10.29 3.86l-8.4 14.54A1 1 0 002.75 20h18.5a1 1 0 00.86-1.5l-8.4-14.54a1 1 0 00-1.72 0z"
-              />
-            </svg>
+            <span className="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">
+              warning
+            </span>
             <span>
               Données distantes indisponibles, utilisation des données locales embarquées. ({dataError})
             </span>
           </div>
         )}
 
-        <KPIGlobal data={accData} />
+        <StatusBanner
+          activeTab={activeTab}
+          accData={accData}
+          selectedAcc={selectedAcc}
+        />
 
-        <Tabs showDsnaTab={isDsnaAcc} currentYear={dataYear}>
+        <Tabs
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          showDsnaTab={isDsnaAcc}
+          currentYear={dataYear}
+          kpiSlot={activeTab !== 'view3' ? <KPIGlobal data={accData} /> : undefined}
+        >
           <View1 data={accData} />
           <View2 data={accData} />
           <View3 data={accData} />
           <View4 data={accData} />
           <View6 data={accData} />
-          <View5 data={data as Record<string, AccData>} />
+          <View5 data={data as Record<string, AccData>} selectedAcc={selectedAcc} />
         </Tabs>
+      </main>
 
-        <Footer />
-      </div>
+      <Footer />
     </div>
   );
 }

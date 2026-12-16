@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Badge — RADIS FMP Design System</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body p-gutter-xl max-w-5xl mx-auto">
+
+  <header class="mb-gutter-xl border-b border-light-outline-variant pb-gutter-md">
+    <h1 class="font-headline text-headline-lg text-light-on-surface mb-gutter-xs" data-design-text-token="headline-lg">Badge</h1>
+    <p class="text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+      Indicateurs compacts de tendance, statut hebdomadaire et alertes de tension.
+    </p>
+  </header>
+
+  <section class="mb-gutter-xl">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-gutter-xs" data-design-text-token="headline-md">status variants</h2>
+    <p class="text-body-sm text-light-on-surface-variant mb-gutter-md" data-design-text-token="body-sm">
+      Couleurs sémantiques strictes : émeraude pour les améliorations, cramoisi pour les dégradations/tensions, ambre pour la période en cours.
+    </p>
+    <div class="flex flex-wrap items-center gap-gutter-md">
+      <!-- COMPONENT: badge-success -->
+      <span
+        data-component-id="badge-success"
+        data-component-type="badge"
+        data-component-variant="success"
+        role="status"
+        class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm tabular-nums"
+      >
+        <span class="material-symbols-outlined text-label-lg" aria-hidden="true">trending_down</span>
+        <span data-design-text-token="label-sm">-9.31% vs N-1</span>
+      </span>
+
+      <!-- COMPONENT: badge-error -->
+      <span
+        data-component-id="badge-error"
+        data-component-type="badge"
+        data-component-variant="error"
+        role="status"
+        class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm tabular-nums"
+      >
+        <span class="material-symbols-outlined text-label-lg" aria-hidden="true">warning</span>
+        <span data-design-text-token="label-sm">S50 : +389.6%</span>
+      </span>
+
+      <!-- COMPONENT: badge-warning -->
+      <span
+        data-component-id="badge-warning"
+        data-component-type="badge"
+        data-component-variant="warning"
+        role="status"
+        class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-warning-container text-light-on-warning-container font-mono text-mono-sm tabular-nums"
+      >
+        <span data-design-text-token="mono-sm">Semaine 50 (07/12 - 13/12)</span>
+      </span>
+    </div>
+  </section>
+
+</body>
+</html>

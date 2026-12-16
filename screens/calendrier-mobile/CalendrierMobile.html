@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RADIS — Calendrier 2026 · REIMS ACC (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant sticky top-0 z-20">
+      <div class="px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">radar</span>
+            </div>
+            <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">RADIS</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <label data-component-id="select-native" data-component-type="select" data-component-variant="native" class="inline-flex items-center">
+              <span class="sr-only">Centre ACC</span>
+              <select aria-label="Centre ACC" class="font-label text-label-sm bg-light-surface-container-low text-light-on-surface border border-light-outline-variant rounded px-gutter-sm py-gutter-xs pr-gutter-lg">
+                <option value="reims" selected>REIMS ACC</option>
+                <option value="paris">PARIS ACC</option>
+                <option value="brest">BREST ACC</option>
+                <option value="bordeaux">BORDEAUX ACC</option>
+                <option value="marseille">MARSEILLE ACC</option>
+              </select>
+            </label>
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Basculer le thème" class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">dark_mode</span>
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-warning-container text-light-on-warning-container font-mono text-mono-sm tabular-nums">
+            <span data-design-text-token="mono-sm">S50 (07/12 - 13/12)</span>
+          </span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">16/12 14:00</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 px-gutter-md py-gutter-md flex flex-col gap-gutter-md">
+      <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+        <h1 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Calendrier 2026 (S1 – S52)</h1>
+        <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+          31 semaines meilleures que 2025, 19 moins bonnes, 2 à venir.
+        </p>
+      </section>
+
+      <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Heatmap Journalière</h2>
+          <select id="month-select-mobile" aria-label="Mois affiché" class="font-label text-label-sm bg-light-surface-container-low text-light-on-surface border border-light-outline-variant rounded px-gutter-sm py-gutter-xs">
+            <option value="11" selected>Décembre 2026</option>
+            <option value="10">Novembre 2026</option>
+            <option value="9">Octobre 2026</option>
+            <option value="6">Juillet 2026</option>
+          </select>
+        </div>
+
+        <div role="group" aria-label="Métrique affichée" class="grid grid-cols-3 gap-gutter-xs p-gutter-xs bg-light-surface-container-low border border-light-outline-variant rounded">
+          <button type="button" data-metric="delay_per_flight" aria-pressed="true" class="metric-toggle py-gutter-xs px-gutter-xs rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm">
+            <span data-design-text-token="label-sm">Délai/Vol</span>
+          </button>
+          <button type="button" data-metric="total_delay" aria-pressed="false" class="metric-toggle py-gutter-xs px-gutter-xs rounded-sm text-light-on-surface-variant font-label text-label-sm">
+            <span data-design-text-token="label-sm">Délai total</span>
+          </button>
+          <button type="button" data-metric="flights" aria-pressed="false" class="metric-toggle py-gutter-xs px-gutter-xs rounded-sm text-light-on-surface-variant font-label text-label-sm">
+            <span data-design-text-token="label-sm">Vols</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-7 gap-gutter-xs text-center pt-gutter-xs">
+          <span class="font-mono text-mono-sm text-light-on-surface-variant">L</span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant">M</span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant">M</span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant">J</span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant">V</span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant">S</span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant">D</span>
+        </div>
+
+        <div id="daily-heatmap-mobile" class="grid grid-cols-7 gap-gutter-xs"></div>
+
+        <div class="border-t border-light-outline-variant pt-gutter-xs flex items-center justify-between gap-gutter-xs">
+          <span id="mobile-day-detail" class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">Ven 11/12 : 9 420 min</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Fluide → Critique</span>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-light-outline-variant bg-light-surface-container-low px-gutter-md pt-gutter-md pb-24 mt-auto">
+      <p class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">© EUROCONTROL Aviation Intelligence Unit</p>
+    </footer>
+
+    <nav aria-label="Vues analytiques RADIS" data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="fixed bottom-4 inset-x-3 z-30 bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-xs">
+      <div role="tablist" aria-label="Vues analytiques" class="grid grid-cols-6 w-full gap-0.5">
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-gutter-xs px-gutter-xs rounded text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">monitoring</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Synth.</span>
+        </button>
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-gutter-xs px-gutter-xs rounded text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">bar_chart</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">26/25</span>
+        </button>
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-gutter-xs px-gutter-xs rounded text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">pie_chart</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Causes</span>
+        </button>
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-gutter-xs px-gutter-xs rounded text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">date_range</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Hebdo</span>
+        </button>
+        <button role="tab" aria-selected="true" tabindex="0" class="flex flex-col items-center justify-center gap-0.5 py-gutter-xs px-gutter-xs rounded bg-light-primary text-light-on-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Calend.</span>
+        </button>
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-0.5 py-gutter-xs px-gutter-xs rounded text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">leaderboard</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">DSNA</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      const grid = document.getElementById('daily-heatmap-mobile');
+      const detail = document.getElementById('mobile-day-detail');
+      const monthSelect = document.getElementById('month-select-mobile');
+      let activeMetric = 'delay_per_flight';
+
+      const levelStyles = [
+        'bg-light-secondary-container text-light-on-secondary-container',
+        'bg-light-primary text-light-on-primary',
+        'bg-light-warning-container text-light-on-warning-container',
+        'bg-light-error-container text-light-on-error-container',
+        'bg-light-error text-light-on-error'
+      ];
+
+      function renderMonth() {
+        const m = parseInt(monthSelect.value, 10);
+        grid.innerHTML = '';
+        const firstDay = new Date(2026, m, 1);
+        const daysInMonth = new Date(2026, m + 1, 0).getDate();
+        const offset = (firstDay.getDay() + 6) % 7;
+
+        for (let i = 0; i < offset; i++) {
+          const empty = document.createElement('div');
+          grid.appendChild(empty);
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isFuture = m === 11 && day > 13;
+          if (isFuture) {
+            btn.className = 'h-10 rounded bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant font-mono text-mono-sm';
+            btn.textContent = day;
+          } else {
+            let lvl = (day * 3 + m) % 4;
+            if (m === 11 && (day === 11 || day === 12)) lvl = 4;
+            if (m === 11 && (day === 10 || day === 13)) lvl = 3;
+            if (m === 6 && day >= 15 && day <= 24) lvl = (day % 2) + 2;
+            btn.className = `h-10 rounded ${levelStyles[lvl]} font-mono text-mono-sm tabular-nums`;
+            btn.textContent = day;
+            btn.addEventListener('click', () => {
+              const val = activeMetric === 'delay_per_flight'
+                ? `${(0.15 + lvl * 0.42).toFixed(2)} min/vol`
+                : activeMetric === 'total_delay'
+                  ? `${(420 + lvl * 1850).toLocaleString('fr-FR')} min`
+                  : `${(2650 + lvl * 210).toLocaleString('fr-FR')} vols`;
+              detail.textContent = `${String(day).padStart(2, '0')}/${String(m + 1).padStart(2, '0')} : ${val}`;
+            });
+          }
+          grid.appendChild(btn);
+        }
+      }
+
+      document.querySelectorAll('.metric-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeMetric = btn.dataset.metric;
+          document.querySelectorAll('.metric-toggle').forEach(b => {
+            const isSelected = b === btn;
+            b.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+            b.className = isSelected
+              ? 'metric-toggle py-gutter-xs px-gutter-xs rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm'
+              : 'metric-toggle py-gutter-xs px-gutter-xs rounded-sm text-light-on-surface-variant font-label text-label-sm';
+          });
+          renderMonth();
+        });
+      });
+
+      monthSelect.addEventListener('change', renderMonth);
+      renderMonth();
+    })();
+  </script>
+</body>
+</html>

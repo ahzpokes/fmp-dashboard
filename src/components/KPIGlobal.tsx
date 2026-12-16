@@ -15,23 +15,37 @@ const getCalendarDaysInYear = (year: number): number => {
 interface TrendBadgeProps {
   pct: number;
   invertColors?: boolean;
+  neutralPositiveAsInfo?: boolean;
 }
 
-const TrendBadge = ({ pct, invertColors = false }: TrendBadgeProps) => {
-  // invertColors : true si une hausse est mauvaise (délais), false si hausse bonne (vols)
+const TrendBadge = ({ pct, invertColors = false, neutralPositiveAsInfo = false }: TrendBadgeProps) => {
   const isPositive = invertColors ? pct < 0 : pct >= 0;
-  const color = isPositive ? 'var(--status-positive)' : 'var(--status-negative)';
-  const bg = isPositive ? 'var(--status-positive-bg)' : 'var(--status-negative-bg)';
-  const arrow = pct >= 0 ? 'M5 10l7-7m0 0l7 7m-7-7v18' : 'M19 14l-7 7m0 0l-7-7m7 7V3';
+  const useInfo = neutralPositiveAsInfo && pct >= 0;
+
+  const color = useInfo
+    ? 'var(--badge-info-fg)'
+    : isPositive
+      ? 'var(--status-positive-fg)'
+      : 'var(--status-negative-fg)';
+  const bg = useInfo
+    ? 'var(--badge-info-bg)'
+    : isPositive
+      ? 'var(--status-positive-bg)'
+      : 'var(--status-negative-bg)';
+  const icon = pct >= 0 ? 'trending_up' : 'trending_down';
 
   return (
-    <div className="status-pill mt-1.5 w-fit"
-      style={{ color, backgroundColor: bg }}>
-      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={arrow} />
-      </svg>
-      <span>{pct >= 0 ? '+' : ''}{pct.toFixed(2)}%</span>
-      <span className="theme-text-muted font-normal ml-0.5">vs N-1</span>
+    <div
+      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums w-fit"
+      style={{ color, backgroundColor: bg }}
+    >
+      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+        {icon}
+      </span>
+      <span>
+        {pct >= 0 ? '+' : ''}{pct.toFixed(2)}%
+        <span className="hidden sm:inline"> vs N-1</span>
+      </span>
     </div>
   );
 };
@@ -50,68 +64,141 @@ const KPIGlobal = ({ data }: KPIGlobalProps) => {
 
   const totalDays = Math.max(getCalendarDaysInYear(currentYear), daysWithData);
   const yearPct = Math.min(100, Math.round((daysWithData / totalDays) * 100));
+  const avgDelayColor = avgDelayPct <= 0 ? 'var(--status-positive)' : 'var(--status-negative)';
 
   return (
     <section
-      aria-label={`Cumul annuel ${currentYear}`}
-      className="rounded-xl p-3 sm:p-4 mb-6"
+      aria-label={`Indicateurs annuels ${currentYear}`}
+      className="rounded-[12px] p-3 sm:p-4 border theme-border"
       style={{ backgroundColor: 'var(--bg-annual-band)' }}
     >
-      <div className="text-xs font-medium theme-text-secondary mb-2.5">
-        Cumul annuel {currentYear}
-      </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-      {/* Statut / Contexte */}
-      <div className="theme-card p-4 sm:p-5 rounded-lg flex flex-col justify-between">
-        <div>
-          <div className="text-xs font-medium theme-text-muted mb-2">Statut des Données</div>
-          <div className="text-lg sm:text-2xl font-bold text-accent-amber tabular-nums">
-            Au {formatDateFr(lastDate)}
-          </div>
-          <div className="text-xs theme-text-muted mt-1">Semaine {lastWeek} • Cumul à date</div>
-        </div>
-        <div className="mt-3">
-          <div className="flex justify-between text-xs theme-text-muted tabular-nums mb-1">
-            <span>Avancement annuel</span>
-            <span>{daysWithData} / {totalDays} j</span>
-          </div>
-          <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-card-alt)' }}>
+      <div className="grid grid-cols-2 lg:grid-cols-4 items-stretch gap-3 sm:gap-4">
+        {/* Statut des Données */}
+        <article className="h-full theme-card p-4 sm:p-5 flex flex-col justify-between gap-2.5">
+          <header className="flex items-center justify-between gap-2">
+            <h2 className="text-xs sm:text-[13px] font-semibold theme-text-secondary">
+              Statut des Données
+            </h2>
+            <span
+              className="material-symbols-outlined text-[18px] shrink-0"
+              style={{ color: 'var(--accent-amber)' }}
+              aria-hidden="true"
+            >
+              event_available
+            </span>
+          </header>
+
+          <div>
             <div
-              className="h-full rounded-full"
-              style={{ width: `${yearPct}%`, backgroundColor: 'var(--accent-amber)' }}
-            />
+              className="font-headline text-base sm:text-xl font-bold tabular-nums"
+              style={{ color: 'var(--accent-amber)' }}
+            >
+              Au {formatDateFr(lastDate)}
+            </div>
+            <div className="text-xs theme-text-muted mt-0.5">
+              Semaine {lastWeek} • Cumul à date
+            </div>
           </div>
-        </div>
-      </div>
 
-      {/* Vols */}
-      <div className="theme-card p-4 sm:p-5 rounded-lg">
-        <div className="text-xs font-medium theme-text-muted mb-2">Nombre de Vols</div>
-        <div className="text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-primary">
-          {flights.toLocaleString('fr-FR')}
-        </div>
-        <TrendBadge pct={flightsPct} invertColors={false} />
-      </div>
+          <footer className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between text-[11px] sm:text-xs theme-text-muted tabular-nums">
+              <span>Avancement annuel</span>
+              <span className="font-mono font-medium text-primary">
+                {daysWithData} / {totalDays} j
+              </span>
+            </div>
+            <div
+              className="w-full h-2 rounded-full overflow-hidden"
+              style={{ backgroundColor: 'var(--bg-container-high)' }}
+            >
+              <div
+                className="h-full rounded-full"
+                style={{ width: `${yearPct}%`, backgroundColor: 'var(--accent-amber)' }}
+              />
+            </div>
+          </footer>
+        </article>
 
-      {/* Délai total */}
-      <div className="theme-card p-4 sm:p-5 rounded-lg">
-        <div className="text-xs font-medium theme-text-muted mb-2">Délai Total</div>
-        <div className="text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-primary">
-          {totalDelay.toLocaleString('fr-FR')}
-          <span className="text-xs sm:text-sm font-normal theme-text-muted ml-1">min</span>
-        </div>
-        <TrendBadge pct={delayPct} invertColors={true} />
-      </div>
+        {/* Nombre de Vols */}
+        <article className="h-full theme-card p-4 sm:p-5 flex flex-col justify-between gap-2.5">
+          <header className="flex items-center justify-between gap-2">
+            <h2 className="text-xs sm:text-[13px] font-semibold theme-text-secondary">
+              Nombre de Vols
+            </h2>
+            <span
+              className="material-symbols-outlined text-[18px] shrink-0"
+              style={{ color: 'var(--accent-cyan)' }}
+              aria-hidden="true"
+            >
+              flight_takeoff
+            </span>
+          </header>
 
-      {/* Délai moyen */}
-      <div className="theme-card p-4 sm:p-5 rounded-lg">
-        <div className="text-xs font-medium theme-text-muted mb-2">Délai Moyen / Vol</div>
-        <div className="text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-primary">
-          {avgDelay.toFixed(2)}
-          <span className="text-xs sm:text-sm font-normal theme-text-muted ml-1">min</span>
-        </div>
-        <TrendBadge pct={avgDelayPct} invertColors={true} />
-      </div>
+          <div className="font-headline text-xl sm:text-[32px] sm:leading-[38px] font-bold tracking-tight tabular-nums text-primary">
+            {flights.toLocaleString('fr-FR')}
+          </div>
+
+          <footer>
+            <TrendBadge pct={flightsPct} invertColors={false} neutralPositiveAsInfo />
+          </footer>
+        </article>
+
+        {/* Délai Total */}
+        <article className="h-full theme-card p-4 sm:p-5 flex flex-col justify-between gap-2.5">
+          <header className="flex items-center justify-between gap-2">
+            <h2 className="text-xs sm:text-[13px] font-semibold theme-text-secondary">
+              Délai Total
+            </h2>
+            <span
+              className="material-symbols-outlined text-[18px] shrink-0"
+              style={{ color: delayPct <= 0 ? 'var(--status-positive)' : 'var(--status-negative)' }}
+              aria-hidden="true"
+            >
+              timer
+            </span>
+          </header>
+
+          <div className="flex items-baseline gap-1.5 flex-wrap">
+            <span className="font-headline text-xl sm:text-[32px] sm:leading-[38px] font-bold tracking-tight tabular-nums text-primary">
+              {totalDelay.toLocaleString('fr-FR')}
+            </span>
+            <span className="text-xs sm:text-sm font-normal theme-text-muted">min</span>
+          </div>
+
+          <footer>
+            <TrendBadge pct={delayPct} invertColors={true} />
+          </footer>
+        </article>
+
+        {/* Délai Moyen / Vol */}
+        <article className="h-full theme-card p-4 sm:p-5 flex flex-col justify-between gap-2.5">
+          <header className="flex items-center justify-between gap-2">
+            <h2 className="text-xs sm:text-[13px] font-semibold theme-text-secondary">
+              Délai Moyen / Vol
+            </h2>
+            <span
+              className="material-symbols-outlined text-[18px] shrink-0"
+              style={{ color: avgDelayColor }}
+              aria-hidden="true"
+            >
+              speed
+            </span>
+          </header>
+
+          <div className="flex items-baseline gap-1.5">
+            <span
+              className="font-headline text-2xl sm:text-[32px] sm:leading-[38px] font-bold tracking-tight tabular-nums"
+              style={{ color: avgDelayColor }}
+            >
+              {avgDelay.toFixed(2)}
+            </span>
+            <span className="text-xs sm:text-sm font-normal theme-text-muted">min</span>
+          </div>
+
+          <footer>
+            <TrendBadge pct={avgDelayPct} invertColors={true} />
+          </footer>
+        </article>
       </div>
     </section>
   );

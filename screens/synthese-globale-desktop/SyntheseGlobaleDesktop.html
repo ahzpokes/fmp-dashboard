@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RADIS — Synthèse Globale · REIMS ACC</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- En-tête principal -->
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant sticky top-0 z-20">
+      <div class="max-w-7xl mx-auto px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <!-- Marque RADIS -->
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">radar</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-light-on-surface tracking-tight" data-design-text-token="title-md">RADIS</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">FMP · DSNA</span>
+            </div>
+          </div>
+
+          <div class="h-6 w-px bg-light-outline-variant" aria-hidden="true"></div>
+
+          <!-- COMPONENT: select-native -->
+          <label data-component-id="select-native" data-component-type="select" data-component-variant="native" class="inline-flex items-center gap-gutter-sm">
+            <span class="sr-only">Centre ACC</span>
+            <select aria-label="Centre ACC" class="font-label text-label-lg bg-light-surface-container-low text-light-on-surface border border-light-outline-variant rounded px-gutter-md py-gutter-xs pr-gutter-xl focus:outline-none focus:ring-2 focus:ring-light-primary focus:border-light-primary transition-colors duration-state-change ease-state-change">
+              <option value="reims" selected>REIMS ACC</option>
+              <option value="paris">PARIS ACC</option>
+              <option value="brest">BREST ACC</option>
+              <option value="bordeaux">BORDEAUX ACC</option>
+              <option value="marseille">MARSEILLE ACC</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <div class="flex items-center gap-gutter-xs text-light-on-surface-variant px-gutter-sm py-gutter-xs">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">schedule</span>
+            <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">MàJ 16/12/2026 14:00:07</span>
+          </div>
+
+          <!-- COMPONENT: badge-warning -->
+          <span
+            data-component-id="badge-warning"
+            data-component-type="badge"
+            data-component-variant="warning"
+            role="status"
+            class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-warning-container text-light-on-warning-container font-mono text-mono-sm tabular-nums"
+          >
+            <span data-design-text-token="mono-sm">Semaine 50 (07/12 - 13/12)</span>
+          </span>
+
+          <!-- COMPONENT: button-icon -->
+          <button
+            data-component-id="button-icon"
+            data-component-type="button"
+            data-component-variant="icon"
+            type="button"
+            aria-label="Basculer le thème"
+            class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary transition-colors duration-state-change ease-state-change"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Contenu principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-page-margin py-section flex flex-col gap-section">
+
+      <!-- Bandeau de statut opérationnel (priorité : lisibilité immédiate) -->
+      <section aria-label="Statut opérationnel immédiat" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-10 h-10 rounded bg-light-error-container text-light-on-error-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">priority_high</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <h1 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Synthèse opérationnelle — REIMS ACC · Cumul annuel 2026</h1>
+              <!-- COMPONENT: badge-error -->
+              <span
+                data-component-id="badge-error"
+                data-component-type="badge"
+                data-component-variant="error"
+                role="status"
+                class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm tabular-nums"
+              >
+                <span class="material-symbols-outlined text-label-lg" aria-hidden="true">warning</span>
+                <span data-design-text-token="label-sm">Pic de tension S50 : +389.6%</span>
+              </span>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface-variant text-pretty" data-design-text-token="body-sm">
+              Tendance annuelle favorable (-9.31% de délai moyen/vol) malgré une semaine 50 fortement tendue par les contraintes Capacity / Staffing (67% des retards).
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <!-- COMPONENT: badge-success -->
+          <span
+            data-component-id="badge-success"
+            data-component-type="badge"
+            data-component-variant="success"
+            role="status"
+            class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm tabular-nums"
+          >
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">check_circle</span>
+            <span data-design-text-token="label-sm">62% de semaines meilleures que 2025</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Barre de navigation par onglets -->
+      <!-- COMPONENT: tabs-with-icon -->
+      <nav aria-label="Vues analytiques RADIS" data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="flex justify-center">
+        <div role="tablist" aria-label="Vues analytiques" class="inline-flex items-center gap-gutter-xs p-gutter-xs bg-light-surface-container-low border border-light-outline-variant rounded-md">
+          <button role="tab" id="tab-synthese" aria-selected="true" aria-controls="panel-synthese" tabindex="0" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-primary border border-light-outline-variant transition-colors duration-tab-switch ease-tab-switch">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">monitoring</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Synthèse Globale</span>
+          </button>
+          <button role="tab" id="tab-comparaison" aria-selected="false" aria-controls="panel-comparaison" tabindex="-1" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container transition-colors duration-tab-switch ease-tab-switch">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">bar_chart</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Comparaison 2026 vs 2025</span>
+          </button>
+          <button role="tab" id="tab-causes" aria-selected="false" aria-controls="panel-causes" tabindex="-1" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container transition-colors duration-tab-switch ease-tab-switch">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">pie_chart</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Analyse des Causes</span>
+          </button>
+          <button role="tab" id="tab-hebdo" aria-selected="false" aria-controls="panel-hebdo" tabindex="-1" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container transition-colors duration-tab-switch ease-tab-switch">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">date_range</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Focus Hebdomadaire</span>
+          </button>
+          <button role="tab" id="tab-calendrier" aria-selected="false" aria-controls="panel-calendrier" tabindex="-1" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container transition-colors duration-tab-switch ease-tab-switch">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Calendrier</span>
+          </button>
+          <button role="tab" id="tab-dsna" aria-selected="false" aria-controls="panel-dsna" tabindex="-1" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container transition-colors duration-tab-switch ease-tab-switch">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">leaderboard</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">DSNA</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Grille 4 KPI annuels -->
+      <section aria-label="Indicateurs annuels 2026" class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-md">
+        <div class="grid grid-cols-4 items-stretch gap-gutter-md">
+
+          <!-- KPI 1 : Statut des données -->
+          <!-- COMPONENT: card-outlined -->
+          <article
+            data-component-id="card-outlined"
+            data-component-type="card"
+            data-component-variant="outlined"
+            class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm"
+          >
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-label text-label-lg text-light-on-surface-variant" data-design-text-token="label-lg">Statut des Données</h2>
+              <span class="material-symbols-outlined text-title-md text-light-warning" aria-hidden="true">event_available</span>
+            </header>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-headline text-headline-md text-light-warning" data-design-text-token="headline-md">Semaine 50 complète</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Consolidé à date</span>
+            </div>
+            <footer class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Avancement annuel</span>
+                <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">S50 / 52</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-light-surface-container-high overflow-hidden">
+                <div class="h-full bg-light-warning rounded-full" style="width: 96%;"></div>
+              </div>
+            </footer>
+          </article>
+
+          <!-- KPI 2 : Nombre de Vols -->
+          <!-- COMPONENT: card-outlined -->
+          <article
+            data-component-id="card-outlined"
+            data-component-type="card"
+            data-component-variant="outlined"
+            class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm"
+          >
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-label text-label-lg text-light-on-surface-variant" data-design-text-token="label-lg">Nombre de Vols</h2>
+              <span class="material-symbols-outlined text-title-md text-light-info" aria-hidden="true">flight_takeoff</span>
+            </header>
+            <div class="flex items-baseline gap-gutter-xs">
+              <span class="font-headline text-display-lg text-light-on-surface tabular-nums" data-design-text-token="display-lg">1 058 463</span>
+            </div>
+            <footer class="flex items-center gap-gutter-sm">
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-info-container text-light-on-info-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-label-lg" aria-hidden="true">trending_up</span>
+                +1.01% vs N-1
+              </span>
+            </footer>
+          </article>
+
+          <!-- KPI 3 : Délai Total -->
+          <!-- COMPONENT: card-outlined -->
+          <article
+            data-component-id="card-outlined"
+            data-component-type="card"
+            data-component-variant="outlined"
+            class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm"
+          >
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-label text-label-lg text-light-on-surface-variant" data-design-text-token="label-lg">Délai Total</h2>
+              <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">timer</span>
+            </header>
+            <div class="flex items-baseline gap-gutter-xs">
+              <span class="font-headline text-display-lg text-light-on-surface tabular-nums" data-design-text-token="display-lg">1 246 642</span>
+              <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">min</span>
+            </div>
+            <footer class="flex items-center gap-gutter-sm">
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-label-lg" aria-hidden="true">trending_down</span>
+                -8.39% vs N-1
+              </span>
+            </footer>
+          </article>
+
+          <!-- KPI 4 : Délai Moyen / Vol -->
+          <!-- COMPONENT: card-outlined -->
+          <article
+            data-component-id="card-outlined"
+            data-component-type="card"
+            data-component-variant="outlined"
+            class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm"
+          >
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-label text-label-lg text-light-on-surface-variant" data-design-text-token="label-lg">Délai Moyen / Vol</h2>
+              <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">speed</span>
+            </header>
+            <div class="flex items-baseline gap-gutter-xs">
+              <span class="font-headline text-display-lg text-light-primary tabular-nums" data-design-text-token="display-lg">1.18</span>
+              <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">min</span>
+            </div>
+            <footer class="flex items-center gap-gutter-sm">
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-label-lg" aria-hidden="true">trending_down</span>
+                -9.31% vs N-1
+              </span>
+            </footer>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- Grille analytique 7 / 5 -->
+      <div id="panel-synthese" role="tabpanel" aria-labelledby="tab-synthese" class="grid grid-cols-12 items-stretch gap-gutter-lg">
+
+        <!-- Colonne gauche (7 cols) : Graphique d'écart hebdomadaire -->
+        <section class="col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Écart de Délai Moyen / Vol : Semaine par Semaine</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Écart (%) de 2026 par rapport à 2025</p>
+            </div>
+            <div class="flex items-center gap-gutter-md shrink-0">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="w-2.5 h-2.5 rounded-full bg-light-primary" aria-hidden="true"></span>
+                <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Mieux que 2025</span>
+              </div>
+              <div class="flex items-center gap-gutter-xs">
+                <span class="w-2.5 h-2.5 rounded-full bg-light-error" aria-hidden="true"></span>
+                <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Moins bien</span>
+              </div>
+            </div>
+          </header>
+
+          <!-- Zone graphique SVG interactive -->
+          <div class="relative w-full">
+            <div id="chart-tooltip" hidden class="absolute top-2 right-2 px-gutter-sm py-gutter-xs rounded bg-light-inverse-surface text-light-inverse-on-surface font-mono text-mono-sm tabular-nums pointer-events-none z-10"></div>
+            <svg id="weekly-chart" viewBox="0 0 680 300" class="w-full h-auto" role="img" aria-label="Graphique des écarts hebdomadaires de délai moyen par vol 2026 vs 2025">
+              <!-- Lignes horizontales de repère -->
+              <line x1="48" y1="20" x2="668" y2="20" stroke="#DFE4DF" stroke-width="1" stroke-dasharray="3 3" />
+              <line x1="48" y1="85" x2="668" y2="85" stroke="#DFE4DF" stroke-width="1" stroke-dasharray="3 3" />
+              <line x1="48" y1="150" x2="668" y2="150" stroke="#6E7A73" stroke-width="1.2" />
+              <line x1="48" y1="215" x2="668" y2="215" stroke="#DFE4DF" stroke-width="1" stroke-dasharray="3 3" />
+              <line x1="48" y1="280" x2="668" y2="280" stroke="#DFE4DF" stroke-width="1" stroke-dasharray="3 3" />
+
+              <!-- Étiquettes axe Y -->
+              <text x="42" y="24" text-anchor="end" fill="#3E4943" font-family="JetBrains Mono, monospace" font-size="10">+390%</text>
+              <text x="42" y="89" text-anchor="end" fill="#3E4943" font-family="JetBrains Mono, monospace" font-size="10">+195%</text>
+              <text x="42" y="154" text-anchor="end" fill="#181D1A" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">0%</text>
+              <text x="42" y="219" text-anchor="end" fill="#3E4943" font-family="JetBrains Mono, monospace" font-size="10">-195%</text>
+              <text x="42" y="284" text-anchor="end" fill="#3E4943" font-family="JetBrains Mono, monospace" font-size="10">-390%</text>
+
+              <!-- Conteneur des barres (généré par script pour précision sur 50 semaines) -->
+              <g id="chart-bars"></g>
+              <g id="chart-x-labels"></g>
+            </svg>
+          </div>
+
+          <!-- Résumé chiffré sous le graphique -->
+          <footer class="border-t border-light-outline-variant pt-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-lg">
+              <span class="font-body text-body-sm text-light-on-surface tabular-nums" data-design-text-token="body-sm">
+                <strong class="font-semibold text-light-primary">31</strong> semaines meilleures
+              </span>
+              <span class="font-body text-body-sm text-light-on-surface tabular-nums" data-design-text-token="body-sm">
+                <strong class="font-semibold text-light-error">19</strong> semaines moins bonnes
+              </span>
+            </div>
+            <span class="font-label text-label-lg text-light-on-surface tabular-nums" data-design-text-token="label-lg">
+              Soit <strong class="text-light-primary">62%</strong> de semaines en amélioration
+            </span>
+          </footer>
+        </section>
+
+        <!-- Colonne droite (5 cols) : Points Clés + Causes -->
+        <section class="col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-md text-light-warning" aria-hidden="true">insights</span>
+                <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Points Clés</h2>
+              </div>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">5 signaux</span>
+            </header>
+
+            <ul class="flex flex-col gap-gutter-sm">
+              <li class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded bg-light-surface-container-low">
+                <div class="flex items-start gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-md text-light-primary shrink-0" aria-hidden="true">trending_down</span>
+                  <p class="font-body text-body-sm text-light-on-surface text-pretty" data-design-text-token="body-sm">
+                    Trafic en hausse (+1.01%, 1 058 463 vols), délai moyen en recul à <strong class="font-semibold">1.18 min/vol</strong>.
+                  </p>
+                </div>
+                <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-mono-sm tabular-nums shrink-0" data-design-text-token="mono-sm">-9.3%</span>
+              </li>
+
+              <li class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded bg-light-surface-container-low">
+                <div class="flex items-start gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-md text-light-primary shrink-0" aria-hidden="true">check_circle</span>
+                  <p class="font-body text-body-sm text-light-on-surface text-pretty" data-design-text-token="body-sm">
+                    <strong class="font-semibold">31 semaines sur 50</strong> affichent un délai meilleur qu'en 2025.
+                  </p>
+                </div>
+                <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-mono-sm tabular-nums shrink-0" data-design-text-token="mono-sm">62%</span>
+              </li>
+
+              <li class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded bg-light-surface-container-low">
+                <div class="flex items-start gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-md text-light-primary shrink-0" aria-hidden="true">schedule</span>
+                  <p class="font-body text-body-sm text-light-on-surface text-pretty" data-design-text-token="body-sm">
+                    Sur les 4 dernières semaines, le délai moyen (<strong class="font-semibold">0.38 min/vol</strong>) s'améliore nettement.
+                  </p>
+                </div>
+                <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-mono-sm tabular-nums shrink-0" data-design-text-token="mono-sm">-67%</span>
+              </li>
+
+              <li class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded bg-light-surface-container-low">
+                <div class="flex items-start gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-md text-light-error shrink-0" aria-hidden="true">swap_vert</span>
+                  <p class="font-body text-body-sm text-light-on-surface text-pretty" data-design-text-token="body-sm">
+                    Meilleure perf. en <strong class="text-light-primary">S38 (-63.4%)</strong>, semaine la plus tendue en <strong class="text-light-error">S50 (+389.6%)</strong>.
+                  </p>
+                </div>
+              </li>
+
+              <li class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded bg-light-surface-container-low">
+                <div class="flex items-start gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-md text-light-info shrink-0" aria-hidden="true">donut_large</span>
+                  <p class="font-body text-body-sm text-light-on-surface text-pretty" data-design-text-token="body-sm">
+                    <strong class="text-light-info">Capacity / Staffing</strong> concentre la plus grande part des retards en 2026.
+                  </p>
+                </div>
+                <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-info-container text-light-on-info-container font-mono text-mono-sm tabular-nums shrink-0" data-design-text-token="mono-sm">67%</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Répartition des causes -->
+          <div class="border-t border-light-outline-variant pt-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Répartition des causes (2026)</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">100%</span>
+            </div>
+
+            <!-- Barre empilée -->
+            <div class="w-full h-3 rounded-full overflow-hidden flex gap-0.5 bg-light-surface-container-high" role="img" aria-label="Capacity 67%, Weather 25%, Other 7%, Disruption 1%">
+              <div class="bg-light-info h-full" style="width: 67%;"></div>
+              <div class="bg-light-primary h-full" style="width: 25%;"></div>
+              <div class="bg-light-warning h-full" style="width: 7%;"></div>
+              <div class="bg-light-error h-full" style="width: 1%;"></div>
+            </div>
+
+            <!-- Légende 2x2 -->
+            <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+              <div class="flex items-center justify-between px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="w-2.5 h-2.5 rounded-full bg-light-info" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Capacity</span>
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">67%</span>
+              </div>
+              <div class="flex items-center justify-between px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="w-2.5 h-2.5 rounded-full bg-light-primary" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Weather</span>
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">25%</span>
+              </div>
+              <div class="flex items-center justify-between px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="w-2.5 h-2.5 rounded-full bg-light-warning" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Other</span>
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">7%</span>
+              </div>
+              <div class="flex items-center justify-between px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="w-2.5 h-2.5 rounded-full bg-light-error" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Disruption</span>
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">1%</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Pied de page EUROCONTROL -->
+    <footer class="border-t border-light-outline-variant bg-light-surface-container-low mt-auto">
+      <div class="max-w-7xl mx-auto px-page-margin py-gutter-md flex flex-col gap-gutter-xs">
+        <p class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">© European Organisation for the Safety of Air Navigation (EUROCONTROL)</p>
+        <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+          This data is published by the EUROCONTROL Aviation Intelligence Unit in the interest of the exchange of information. It may be copied in whole or in part providing that this copyright notice and disclaimer are included. The information may not be modified without prior written permission from the EUROCONTROL Aviation Intelligence Unit.
+        </p>
+        <p class="font-body text-body-sm text-light-on-surface-variant italic" data-design-text-token="body-sm">
+          The information does not necessarily reflect the official views or policy of EUROCONTROL, which makes no warranty, either implied or express, for the information contained in this document, including its accuracy, completeness or usefulness.
+        </p>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      // Données hebdomadaires (S1 à S50) fidèles au profil de REIMS ACC
+      const weeklyDeltas = [
+        -2, 342, 26, 52, -56, -22, -18, 22, 148, 24,
+        104, 18, 178, -16, -8, -50, -24, -36, -34, -40,
+        -44, -22, -18, -42, 42, 28, -16, -24, 62, -52,
+        -6, 22, -8, -4, 14, -18, -12, -63.4, -42, -10,
+        -38, -6, -12, 4, -22, -4, -26, -14, 148, 389.6
+      ];
+
+      const barsGroup = document.getElementById('chart-bars');
+      const labelsGroup = document.getElementById('chart-x-labels');
+      const tooltip = document.getElementById('chart-tooltip');
+
+      const startX = 54;
+      const step = 12.2;
+      const barWidth = 8.5;
+      const zeroY = 150;
+      const maxVal = 390;
+      const maxPx = 130;
+
+      weeklyDeltas.forEach((val, idx) => {
+        const week = idx + 1;
+        const x = startX + idx * step;
+        const height = Math.max(2, (Math.abs(val) / maxVal) * maxPx);
+        const y = val >= 0 ? zeroY - height : zeroY;
+        const fill = val <= 0 ? '#005D42' : '#BE0037';
+
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', x.toFixed(1));
+        rect.setAttribute('y', y.toFixed(1));
+        rect.setAttribute('width', barWidth);
+        rect.setAttribute('height', height.toFixed(1));
+        rect.setAttribute('rx', '2');
+        rect.setAttribute('fill', fill);
+        rect.style.cursor = 'pointer';
+
+        rect.addEventListener('mouseenter', () => {
+          const sign = val > 0 ? '+' : '';
+          tooltip.textContent = `S${week} : ${sign}${val.toFixed(1)}% vs 2025`;
+          tooltip.hidden = false;
+        });
+        rect.addEventListener('mouseleave', () => {
+          tooltip.hidden = true;
+        });
+
+        barsGroup.appendChild(rect);
+
+        if (week === 1 || week === 7 || week === 13 || week === 19 || week === 25 || week === 31 || week === 37 || week === 43 || week === 50) {
+          const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          txt.setAttribute('x', (x + barWidth / 2).toFixed(1));
+          txt.setAttribute('y', '296');
+          txt.setAttribute('text-anchor', 'middle');
+          txt.setAttribute('fill', week === 50 ? '#BE0037' : '#3E4943');
+          txt.setAttribute('font-family', 'JetBrains Mono, monospace');
+          txt.setAttribute('font-size', '10');
+          if (week === 50) txt.setAttribute('font-weight', '700');
+          txt.textContent = `S${week}`;
+          labelsGroup.appendChild(txt);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
