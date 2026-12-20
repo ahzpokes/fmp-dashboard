@@ -422,8 +422,8 @@ const View4 = ({ data, isActive }: View4Props) => {
 
           <div className="segmented-track text-xs" role="group" aria-label="Période de comparaison">
             {([
-              { id: 'N-1', label: `vs S${selectedWeek} N-1`, shortLabel: 'vs N-1' },
-              { id: 'S-1', label: `vs S-1 (S${Math.max(1, selectedWeek - 1)})`, shortLabel: 'vs S-1' },
+              { id: 'S-1', label: 'S-1 (sem. préc.)', shortLabel: 'S-1' },
+              { id: 'N-1', label: 'N-1 (an. préc.)', shortLabel: 'N-1' },
             ] as { id: ComparisonMode; label: string; shortLabel: string }[]).map(opt => (
               <button
                 key={opt.id}
