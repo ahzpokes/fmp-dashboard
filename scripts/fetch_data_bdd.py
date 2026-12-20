@@ -13,9 +13,9 @@ Fonctionnement en deux modes selon le contrôle d'intégrité sur les 5 ACC fran
      est insérée (si valide), sans mise à jour des colonnes N-1 tant que le test
      global des vols à 0 n'est pas repassé au vert.
 
-Note : les colonnes prev_year sont TEMPORAIRES. Elles seront supprimées
-fin 2027 quand la BDD aura 2 années complètes et que la comparaison
-N-1 pourra se faire par JOIN.
+Note : les colonnes prev_year sont conservées en secours (notamment pour
+l'historique 2025 et les éventuelles journées manquantes), tandis que le
+dashboard privilégie les vraies lignes N-1 dès qu'elles existent en base.
 """
 
 import io
@@ -176,18 +176,52 @@ def has_french_zero_flights(df: pd.DataFrame) -> tuple[bool, str]:
     return False, "Aucun vol à 0 sur les 5 ACC français"
 
 
-def build_rows(traffic_df: pd.DataFrame, delays_df: pd.DataFrame) -> tuple[list[tuple], bool]:
+def _row_to_tuple(r: pd.Series) -> tuple:
+    """Convertit une ligne fusionnée en tuple pour INSERT/UPSERT PostgreSQL."""
+    acc_short = r["Entity"].replace(" ACC", "").strip()
+    return (
+        r["Day"].date(),                  # date
+        int(r["Year"]),                   # year
+        int(r["Week"]),                   # week
+        int(r["DayOfWeek"]),              # day_of_week
+        r["Entity"],                      # acc_code
+        acc_short,                        # acc_short
+        int(r["Flights"]),                # flights
+        int(r["Flights Previous Year"]),  # flights_prev_year
+        int(r["capacityStaffing"]),       # delay_capacity_staffing
+        int(r["weather"]),                # delay_weather
+        int(r["other"]),                  # delay_other
+        int(r["disruption"]),             # delay_disruption
+        int(r["totalDelay"]),             # delay_total
+        int(r["totalDelayPrev"]),         # delay_total_prev_year
+    )
+
+
+def build_rows(
+    traffic_df: pd.DataFrame, delays_df: pd.DataFrame
+) -> tuple[list[tuple], list[tuple], bool]:
     """
     Fusionne trafic et délais, applique le contrôle d'intégrité sur les 5 ACC français
-    et retourne `(rows, update_prev_year)` :
+    et retourne `(rows_with_delays, rows_flights_only, update_prev_year)` :
+      - `rows_with_delays`  → dates présentes dans `ACC_ATFM_Delay.xlsx` (màj trafic + délais)
+      - `rows_flights_only` → dates absentes de `ACC_ATFM_Delay.xlsx` (màj trafic seul, délais préservés)
       - `update_prev_year = True`  → fichier sain, UPSERT complet de l'année (N + N-1)
       - `update_prev_year = False` → fichier corrompu, uniquement J-1 (sans màj de N-1)
     """
     cal_year_col = "CalYear" if "CalYear" in traffic_df.columns else "Year"
     current_cal_year = int(traffic_df[cal_year_col].max())
-    print(f"   📅 Année civile courante détectée : {current_cal_year}")
+    cutoff = pd.Timestamp(year=current_cal_year - 1, month=12, day=15)
+    print(f"   📅 Année civile courante détectée : {current_cal_year} (fenêtre depuis {cutoff.date()})")
 
-    traffic_curr = traffic_df[traffic_df[cal_year_col] == current_cal_year].copy()
+    delay_days = set(delays_df["Day"].dropna().unique())
+    if delay_days:
+        min_delay_day = min(delay_days).date()
+        max_delay_day = max(delay_days).date()
+        print(f"   ⏱️  Couverture du fichier délais : {min_delay_day} → {max_delay_day} ({len(delay_days)} jours)")
+    else:
+        print("   ⚠️  Fichier délais vide : aucune colonne de délai ne sera écrasée en BDD.")
+
+    traffic_curr = traffic_df[traffic_df["Day"] >= cutoff].copy()
     traffic_curr = traffic_curr.drop_duplicates(subset=["Entity", "Day"])
 
     merged = traffic_curr.merge(delays_df, on=["Entity", "Day"], how="left")
@@ -219,42 +253,41 @@ def build_rows(traffic_df: pd.DataFrame, delays_df: pd.DataFrame) -> tuple[list[
         target_df = merged[merged["Day"].dt.date == yesterday].copy()
         if target_df.empty:
             print(f"   ⚠️  Aucune donnée trouvée pour J-1 ({yesterday}). Aucune écriture en BDD.")
-            return [], False
+            return [], [], False
 
         j1_corrupted, j1_reason = has_french_zero_flights(target_df)
         if j1_corrupted:
             print(f"   ❌ J-1 ({yesterday}) invalide ({j1_reason}). Insertion annulée.")
-            return [], False
+            return [], [], False
 
         update_prev_year = False
 
-    rows: list[tuple] = []
-    for _, r in target_df.iterrows():
-        acc_short = r["Entity"].replace(" ACC", "").strip()
-        rows.append((
-            r["Day"].date(),                  # date
-            int(r["Year"]),                   # year
-            int(r["Week"]),                   # week
-            int(r["DayOfWeek"]),              # day_of_week
-            r["Entity"],                      # acc_code
-            acc_short,                        # acc_short
-            int(r["Flights"]),                # flights
-            int(r["Flights Previous Year"]),  # flights_prev_year
-            int(r["capacityStaffing"]),       # delay_capacity_staffing
-            int(r["weather"]),                # delay_weather
-            int(r["other"]),                  # delay_other
-            int(r["disruption"]),             # delay_disruption
-            int(r["totalDelay"]),             # delay_total
-            int(r["totalDelayPrev"]),         # delay_total_prev_year
-        ))
+    rows_with_delays: list[tuple] = []
+    rows_flights_only: list[tuple] = []
+    preserved_dates = []
 
-    return rows, update_prev_year
+    for _, r in target_df.iterrows():
+        row_tuple = _row_to_tuple(r)
+        if r["Day"] in delay_days:
+            rows_with_delays.append(row_tuple)
+        else:
+            rows_flights_only.append(row_tuple)
+            preserved_dates.append(r["Day"].date())
+
+    if rows_flights_only:
+        print(
+            f"   🛡️  {len(rows_flights_only):,} ligne(s) hors couverture délais "
+            f"({min(preserved_dates)} → {max(preserved_dates)}) : trafic mis à jour, délais existants préservés."
+        )
+
+    return rows_with_delays, rows_flights_only, update_prev_year
 
 
 # ─────────────────────────────────────────────────────────────
 # INSERTION / UPSERT DANS NHOST
 # ─────────────────────────────────────────────────────────────
-UPSERT_SQL_NOMINAL = """
+def _build_upsert_sql(update_assignments: str) -> str:
+    return f"""
     INSERT INTO daily_acc_data (
         date, year, week, day_of_week,
         acc_code, acc_short,
@@ -264,7 +297,11 @@ UPSERT_SQL_NOMINAL = """
         delay_total, delay_total_prev_year
     ) VALUES %s
     ON CONFLICT (date, acc_code) DO UPDATE SET
-        year = EXCLUDED.year,
+{update_assignments}
+"""
+
+
+UPSERT_SQL_NOMINAL = _build_upsert_sql("""        year = EXCLUDED.year,
         week = EXCLUDED.week,
         day_of_week = EXCLUDED.day_of_week,
         acc_short = EXCLUDED.acc_short,
@@ -276,20 +313,17 @@ UPSERT_SQL_NOMINAL = """
         delay_disruption = EXCLUDED.delay_disruption,
         delay_total = EXCLUDED.delay_total,
         delay_total_prev_year = EXCLUDED.delay_total_prev_year,
-        updated_at = NOW()
-"""
+        updated_at = NOW()""")
 
-UPSERT_SQL_DEGRADED_J1 = """
-    INSERT INTO daily_acc_data (
-        date, year, week, day_of_week,
-        acc_code, acc_short,
-        flights, flights_prev_year,
-        delay_capacity_staffing, delay_weather,
-        delay_other, delay_disruption,
-        delay_total, delay_total_prev_year
-    ) VALUES %s
-    ON CONFLICT (date, acc_code) DO UPDATE SET
-        year = EXCLUDED.year,
+UPSERT_SQL_NOMINAL_FLIGHTS_ONLY = _build_upsert_sql("""        year = EXCLUDED.year,
+        week = EXCLUDED.week,
+        day_of_week = EXCLUDED.day_of_week,
+        acc_short = EXCLUDED.acc_short,
+        flights = EXCLUDED.flights,
+        flights_prev_year = EXCLUDED.flights_prev_year,
+        updated_at = NOW()""")
+
+UPSERT_SQL_DEGRADED_J1 = _build_upsert_sql("""        year = EXCLUDED.year,
         week = EXCLUDED.week,
         day_of_week = EXCLUDED.day_of_week,
         acc_short = EXCLUDED.acc_short,
@@ -299,25 +333,46 @@ UPSERT_SQL_DEGRADED_J1 = """
         delay_other = EXCLUDED.delay_other,
         delay_disruption = EXCLUDED.delay_disruption,
         delay_total = EXCLUDED.delay_total,
-        updated_at = NOW()
-"""
+        updated_at = NOW()""")
+
+UPSERT_SQL_DEGRADED_J1_FLIGHTS_ONLY = _build_upsert_sql("""        year = EXCLUDED.year,
+        week = EXCLUDED.week,
+        day_of_week = EXCLUDED.day_of_week,
+        acc_short = EXCLUDED.acc_short,
+        flights = EXCLUDED.flights,
+        updated_at = NOW()""")
 
 
-def upsert_to_nhost(rows: list[tuple], update_prev_year: bool) -> None:
-    if not rows:
+def upsert_to_nhost(
+    rows_with_delays: list[tuple],
+    rows_flights_only: list[tuple],
+    update_prev_year: bool,
+) -> None:
+    if not rows_with_delays and not rows_flights_only:
         print("   ⚠️  Aucune ligne à insérer.")
         return
 
-    sql = UPSERT_SQL_NOMINAL if update_prev_year else UPSERT_SQL_DEGRADED_J1
+    sql_full = UPSERT_SQL_NOMINAL if update_prev_year else UPSERT_SQL_DEGRADED_J1
+    sql_flights_only = (
+        UPSERT_SQL_NOMINAL_FLIGHTS_ONLY
+        if update_prev_year
+        else UPSERT_SQL_DEGRADED_J1_FLIGHTS_ONLY
+    )
     mode_label = "nominal (année complète, N + N-1)" if update_prev_year else "dégradé (J-1 uniquement, sans màj N-1)"
 
     print(f"   🔌 Connexion à Nhost — mode {mode_label}...")
     conn = psycopg2.connect(NHOST_DB_URL)
     try:
         with conn.cursor() as cur:
-            execute_values(cur, sql, rows, page_size=500)
+            if rows_with_delays:
+                execute_values(cur, sql_full, rows_with_delays, page_size=500)
+            if rows_flights_only:
+                execute_values(cur, sql_flights_only, rows_flights_only, page_size=500)
         conn.commit()
-        print(f"   ✅ {len(rows):,} lignes insérées / mises à jour dans Nhost.")
+        print(
+            f"   ✅ {len(rows_with_delays):,} lignes (trafic + délais) et "
+            f"{len(rows_flights_only):,} lignes (trafic seul) insérées / mises à jour dans Nhost."
+        )
     except Exception as e:
         conn.rollback()
         print(f"   ❌ Erreur lors de l'insertion : {e}")
@@ -349,11 +404,14 @@ def main():
     print(f"   ✅ {len(delays_df):,} lignes de délais analysées")
 
     print("\n🔗 [3/4] Fusion trafic + délais & contrôle d'intégrité...")
-    rows, update_prev_year = build_rows(traffic_df, delays_df)
-    print(f"   ✅ {len(rows):,} lignes prêtes pour insertion")
+    rows_with_delays, rows_flights_only, update_prev_year = build_rows(traffic_df, delays_df)
+    print(
+        f"   ✅ {len(rows_with_delays):,} lignes (trafic + délais) et "
+        f"{len(rows_flights_only):,} lignes (trafic seul) prêtes pour insertion"
+    )
 
     print("\n💾 [4/4] Écriture dans Nhost...")
-    upsert_to_nhost(rows, update_prev_year=update_prev_year)
+    upsert_to_nhost(rows_with_delays, rows_flights_only, update_prev_year=update_prev_year)
 
     print(f"\n✅ Opération terminée à {datetime.now().isoformat()}")
 
