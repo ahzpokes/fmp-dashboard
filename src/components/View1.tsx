@@ -18,6 +18,12 @@ const formatNumber = (value: number | undefined | null): string => {
   return value.toLocaleString('fr-FR');
 };
 
+const formatShortDate = (dateStr: string): string => {
+  const parts = dateStr.split('-');
+  if (parts.length !== 3) return dateStr;
+  return `${parts[2]}/${parts[1]}`;
+};
+
 const COLOR_BETTER = 'var(--status-positive)';
 const COLOR_WORSE = 'var(--status-negative)';
 
@@ -143,6 +149,43 @@ const View1 = ({ data, isActive }: View1Props) => {
       .map(c => ({ ...c, pct: (c.value / total) * 100 }));
   }, [dailyKpis]);
 
+  const { recordFlightsDay, bestDelayDay } = useMemo(() => {
+    const weekly = data.weekly || {};
+    let maxFlights: { date: string; flights: number } | null = null;
+    let minAvgDelay: { date: string; avgDelay: number; flights: number } | null = null;
+
+    for (const wkKey of Object.keys(weekly)) {
+      const wk = weekly[wkKey];
+      if (!wk) continue;
+
+      for (let d = 0; d < 7; d++) {
+        const dateStr = wk.dates?.[d] || '';
+        const f = Math.round(wk.flights?.[d] || 0);
+        if (!dateStr || f <= 0) continue;
+
+        const cap = Math.round(wk.delays?.capacityStaffing?.[d] || 0);
+        const wea = Math.round(wk.delays?.weather?.[d] || 0);
+        const oth = Math.round(wk.delays?.other?.[d] || 0);
+        const dis = Math.round(wk.delays?.disruption?.[d] || 0);
+        const delay = Math.round(wk.delays?.total?.[d] ?? (cap + wea + oth + dis));
+        const avg = delay / f;
+
+        if (!maxFlights || f > maxFlights.flights) {
+          maxFlights = { date: dateStr, flights: f };
+        }
+        if (
+          !minAvgDelay ||
+          avg < minAvgDelay.avgDelay ||
+          (avg === minAvgDelay.avgDelay && f > minAvgDelay.flights)
+        ) {
+          minAvgDelay = { date: dateStr, avgDelay: avg, flights: f };
+        }
+      }
+    }
+
+    return { recordFlightsDay: maxFlights, bestDelayDay: minAvgDelay };
+  }, [data]);
+
   const { bestWeek, worstWeek } = useMemo(() => {
     const valid = gapData.filter(d => d.gapPct !== null);
     if (valid.length === 0) return { bestWeek: null, worstWeek: null };
@@ -185,7 +228,7 @@ const View1 = ({ data, isActive }: View1Props) => {
   })();
 
   const signalsCount =
-    2 + (totalWeeks > 0 ? 1 : 0) + (recentTrend ? 1 : 0) + (bestWeek && worstWeek ? 1 : 0);
+    2 + (recordFlightsDay && bestDelayDay ? 1 : 0) + (recentTrend ? 1 : 0) + (bestWeek && worstWeek ? 1 : 0);
 
   useEffect(() => {
     if (isActive) {
@@ -344,8 +387,8 @@ const View1 = ({ data, isActive }: View1Props) => {
               </span>
             </li>
 
-            {/* 2. Régularité hebdomadaire */}
-            {totalWeeks > 0 && (
+            {/* 2. Records journaliers (nb de vols + meilleur délai moyen/vol) */}
+            {recordFlightsDay && bestDelayDay && (
               <li
                 className="flex items-center justify-between gap-3 p-2.5 rounded-[8px]"
                 style={{ backgroundColor: 'var(--bg-card-alt)' }}
@@ -353,24 +396,22 @@ const View1 = ({ data, isActive }: View1Props) => {
                 <div className="flex items-start gap-2.5 min-w-0">
                   <span
                     className="material-symbols-outlined text-[18px] shrink-0 mt-0.5"
-                    style={{ color: goodPct >= 50 ? COLOR_BETTER : COLOR_WORSE }}
+                    style={{ color: 'var(--accent-cyan)' }}
                     aria-hidden="true"
                   >
-                    check_circle
+                    workspace_premium
                   </span>
                   <span className="leading-snug text-primary">
-                    <strong className="font-semibold">{goodWeeksCount} semaines sur {totalWeeks}</strong> affichent un délai meilleur qu’en {previousYear}.
+                    Record de vols le{' '}
+                    <strong className="font-mono tabular-nums" style={{ color: 'var(--accent-cyan)' }}>
+                      {formatShortDate(recordFlightsDay.date)} ({formatNumber(recordFlightsDay.flights)})
+                    </strong>
+                    , meilleur délai/vol le{' '}
+                    <strong className="font-mono tabular-nums" style={{ color: COLOR_BETTER }}>
+                      {formatShortDate(bestDelayDay.date)} ({bestDelayDay.avgDelay.toFixed(2)} min/vol)
+                    </strong>.
                   </span>
                 </div>
-                <span
-                  className="px-2.5 py-0.5 rounded-full font-mono text-xs font-semibold tabular-nums shrink-0"
-                  style={{
-                    color: goodPct >= 50 ? 'var(--status-positive-fg)' : 'var(--status-negative-fg)',
-                    backgroundColor: goodPct >= 50 ? 'var(--status-positive-bg)' : 'var(--status-negative-bg)',
-                  }}
-                >
-                  {goodPct.toFixed(0)}%
-                </span>
               </li>
             )}
 
