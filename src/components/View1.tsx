@@ -149,10 +149,10 @@ const View1 = ({ data, isActive }: View1Props) => {
       .map(c => ({ ...c, pct: (c.value / total) * 100 }));
   }, [dailyKpis]);
 
-  const { recordFlightsDay, bestDelayDay } = useMemo(() => {
+  const { recordFlightsDay, worstDelayDay } = useMemo(() => {
     const weekly = data.weekly || {};
     let maxFlights: { date: string; flights: number } | null = null;
-    let minAvgDelay: { date: string; avgDelay: number; flights: number } | null = null;
+    let maxAvgDelay: { date: string; avgDelay: number; flights: number } | null = null;
 
     for (const wkKey of Object.keys(weekly)) {
       const wk = weekly[wkKey];
@@ -174,16 +174,16 @@ const View1 = ({ data, isActive }: View1Props) => {
           maxFlights = { date: dateStr, flights: f };
         }
         if (
-          !minAvgDelay ||
-          avg < minAvgDelay.avgDelay ||
-          (avg === minAvgDelay.avgDelay && f > minAvgDelay.flights)
+          !maxAvgDelay ||
+          avg > maxAvgDelay.avgDelay ||
+          (avg === maxAvgDelay.avgDelay && f > maxAvgDelay.flights)
         ) {
-          minAvgDelay = { date: dateStr, avgDelay: avg, flights: f };
+          maxAvgDelay = { date: dateStr, avgDelay: avg, flights: f };
         }
       }
     }
 
-    return { recordFlightsDay: maxFlights, bestDelayDay: minAvgDelay };
+    return { recordFlightsDay: maxFlights, worstDelayDay: maxAvgDelay };
   }, [data]);
 
   const { bestWeek, worstWeek } = useMemo(() => {
@@ -228,7 +228,7 @@ const View1 = ({ data, isActive }: View1Props) => {
   })();
 
   const signalsCount =
-    2 + (recordFlightsDay && bestDelayDay ? 1 : 0) + (recentTrend ? 1 : 0) + (bestWeek && worstWeek ? 1 : 0);
+    2 + (recordFlightsDay && worstDelayDay ? 1 : 0) + (recentTrend ? 1 : 0) + (bestWeek && worstWeek ? 1 : 0);
 
   useEffect(() => {
     if (isActive) {
@@ -387,8 +387,8 @@ const View1 = ({ data, isActive }: View1Props) => {
               </span>
             </li>
 
-            {/* 2. Records journaliers (nb de vols + meilleur délai moyen/vol) */}
-            {recordFlightsDay && bestDelayDay && (
+            {/* 2. Records journaliers (nb de vols + pic de délai moyen/vol) */}
+            {recordFlightsDay && worstDelayDay && (
               <li
                 className="flex items-center justify-between gap-3 p-2.5 rounded-[8px]"
                 style={{ backgroundColor: 'var(--bg-card-alt)' }}
@@ -406,9 +406,9 @@ const View1 = ({ data, isActive }: View1Props) => {
                     <strong className="font-mono tabular-nums" style={{ color: 'var(--accent-cyan)' }}>
                       {formatShortDate(recordFlightsDay.date)} ({formatNumber(recordFlightsDay.flights)})
                     </strong>
-                    , meilleur délai/vol le{' '}
-                    <strong className="font-mono tabular-nums" style={{ color: COLOR_BETTER }}>
-                      {formatShortDate(bestDelayDay.date)} ({bestDelayDay.avgDelay.toFixed(2)} min/vol)
+                    , pic de délai/vol le{' '}
+                    <strong className="font-mono tabular-nums" style={{ color: COLOR_WORSE }}>
+                      {formatShortDate(worstDelayDay.date)} ({worstDelayDay.avgDelay.toFixed(2)} min/vol)
                     </strong>.
                   </span>
                 </div>

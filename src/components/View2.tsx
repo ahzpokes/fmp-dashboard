@@ -6,7 +6,9 @@ import {
   computeDailyAnnualKPIs,
   computeMonthlyBreakdown,
   computeQuarterlyBreakdown,
+  getAnnualSeries,
   getDataIsoYear,
+  getLastWeekWithData,
   type AccData,
 } from '../utils/dataHelpers';
 import { useIsMobile } from '../hooks/useIsMobile';
@@ -23,13 +25,13 @@ const formatShortDate = (dateStr: string): string => {
   return `${parts[2]}/${parts[1]}`;
 };
 
-interface MonthlyTooltipProps {
+interface ComparisonTooltipProps {
   active?: boolean;
   payload?: any[];
   currentYear: number;
 }
 
-const MonthlyTooltip = ({ active, payload, currentYear }: MonthlyTooltipProps) => {
+const ComparisonTooltip = ({ active, payload, currentYear }: ComparisonTooltipProps) => {
   if (!active || !payload || !payload.length) return null;
   const row = payload[0]?.payload;
   if (!row || !row.hasData) return null;
@@ -87,101 +89,143 @@ const View2 = ({ data, isActive }: View2Props) => {
   const currentYear = getDataIsoYear(data);
   const previousYear = currentYear - 1;
 
-  const [hiddenSeries, setHiddenSeries] = useState<Set<'current' | 'previous'>>(new Set());
-  const toggleSeries = (key: 'current' | 'previous') => {
-    setHiddenSeries(prev => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
+  const [granularity, setGranularity] = useState<'monthly' | 'weekly'>('monthly');
 
   useEffect(() => {
     if (isActive) {
       const timer = setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
       return () => clearTimeout(timer);
     }
-  }, [isActive]);
+  }, [isActive, granularity]);
 
   const daily = useMemo(() => computeDailyAnnualKPIs(data), [data]);
   const monthly = useMemo(() => computeMonthlyBreakdown(data, currentYear), [data, currentYear]);
   const quarterly = useMemo(() => computeQuarterlyBreakdown(data, currentYear), [data, currentYear]);
+  const annualSeries = useMemo(() => getAnnualSeries(data), [data]);
+  const lastWeekWithData = getLastWeekWithData(data);
 
-  const chartData = useMemo(
+  const monthlyChartData = useMemo(
     () =>
       monthly.map(m => ({
-        ...m,
+        label: m.label,
+        fullName: m.fullName,
+        hasData: m.hasData,
+        avgDelayN: m.avgDelayN,
+        avgDelayN1: m.avgDelayN1,
+        flightsN: m.flightsN,
+        flightsN1: m.flightsN1,
+        gapAvgPct: m.gapAvgPct,
         avgN: m.avgDelayN !== null ? Number(m.avgDelayN.toFixed(2)) : null,
         avgN1: m.avgDelayN1 !== null ? Number(m.avgDelayN1.toFixed(2)) : null,
       })),
     [monthly]
   );
 
+  const weeklyChartData = useMemo(() => {
+    const { weeks, flights, flightsPrev, delaysPerFlight, delaysPerFlightPrev } = annualSeries;
+    return weeks
+      .filter(w => w <= lastWeekWithData)
+      .map((w, idx) => {
+        const fN = flights[idx] || 0;
+        const fN1 = flightsPrev[idx] || 0;
+        const avgDelayN = fN > 0 ? delaysPerFlight[idx] : null;
+        const avgDelayN1 = fN1 > 0 ? delaysPerFlightPrev[idx] : null;
+        const gapAvgPct =
+          avgDelayN !== null && avgDelayN1 !== null && avgDelayN1 > 0
+            ? ((avgDelayN - avgDelayN1) / avgDelayN1) * 100
+            : null;
+        return {
+          label: `S${w}`,
+          fullName: `Semaine ${w}`,
+          hasData: fN > 0 || fN1 > 0,
+          avgDelayN,
+          avgDelayN1,
+          flightsN: fN,
+          flightsN1: fN1,
+          gapAvgPct,
+          avgN: avgDelayN !== null ? Number(avgDelayN.toFixed(2)) : null,
+          avgN1: avgDelayN1 !== null ? Number(avgDelayN1.toFixed(2)) : null,
+        };
+      });
+  }, [annualSeries, lastWeekWithData]);
+
+  const chartData = granularity === 'monthly' ? monthlyChartData : weeklyChartData;
+
   const yMax = useMemo(() => {
-    const vals = monthly.flatMap(m => [m.avgDelayN ?? 0, m.avgDelayN1 ?? 0]);
+    const vals = chartData.flatMap(d => [d.avgDelayN ?? 0, d.avgDelayN1 ?? 0]);
     const rawMax = Math.max(0.5, ...vals);
     return Math.ceil(rawMax * 1.15 * 2) / 2;
-  }, [monthly]);
+  }, [chartData]);
 
-  const { bestMonth, worstMonth } = useMemo(() => {
-    const withGap = monthly.filter(m => m.gapAvgPct !== null);
-    if (withGap.length === 0) return { bestMonth: null, worstMonth: null };
+  const { bestPeriod, worstPeriod } = useMemo(() => {
+    const withGap = chartData.filter(d => d.gapAvgPct !== null);
+    if (withGap.length === 0) return { bestPeriod: null, worstPeriod: null };
     let best = withGap[0];
     let worst = withGap[0];
-    for (const m of withGap) {
-      if ((m.gapAvgPct ?? 0) < (best.gapAvgPct ?? 0)) best = m;
-      if ((m.gapAvgPct ?? 0) > (worst.gapAvgPct ?? 0)) worst = m;
+    for (const d of withGap) {
+      if ((d.gapAvgPct ?? 0) < (best.gapAvgPct ?? 0)) best = d;
+      if ((d.gapAvgPct ?? 0) > (worst.gapAvgPct ?? 0)) worst = d;
     }
-    return { bestMonth: best, worstMonth: worst };
-  }, [monthly]);
+    return { bestPeriod: best, worstPeriod: worst };
+  }, [chartData]);
 
   const netDelayDelta = daily.totalDelay - daily.totalDelayPrev;
   const isNetSaving = netDelayDelta <= 0;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch gap-4 sm:gap-6">
-      {/* Gauche (7 cols) : Courbe comparative mensuelle */}
+      {/* Gauche (7 cols) : Courbe comparative mensuelle / hebdomadaire */}
       <section className="lg:col-span-7 theme-card p-4 sm:p-6 flex flex-col justify-between gap-4">
-        <header className="flex items-start justify-between gap-3 flex-wrap">
-          <div>
-            <h2 className="font-headline text-base sm:text-xl font-semibold text-primary">
-              <span className="hidden sm:inline">
-                Délai Moyen / Vol : Courbe {currentYear} vs {previousYear}
-              </span>
-              <span className="sm:hidden">Courbe Mensuelle (min/vol)</span>
-            </h2>
-            <p className="hidden sm:block text-[13px] mt-0.5 theme-text-secondary">
-              Évolution mensuelle (min/vol) de Janvier à Décembre
-            </p>
+        <header className="flex flex-col gap-2.5">
+          <div className="flex items-start justify-between gap-3 flex-wrap">
+            <div>
+              <h2 className="font-headline text-base sm:text-xl font-semibold text-primary">
+                <span className="hidden sm:inline">
+                  Délai Moyen / Vol : Courbe {currentYear} vs {previousYear}
+                </span>
+                <span className="sm:hidden">
+                  Courbe {granularity === 'monthly' ? 'Mensuelle' : 'Hebdomadaire'} (min/vol)
+                </span>
+              </h2>
+              <p className="hidden sm:block text-[13px] mt-0.5 theme-text-secondary">
+                {granularity === 'monthly'
+                  ? 'Évolution mensuelle (min/vol) de Janvier à Décembre'
+                  : `Évolution hebdomadaire (min/vol) — S1 à S${lastWeekWithData}`}
+              </p>
+            </div>
+
+            <div className="segmented-track text-xs shrink-0" role="group" aria-label="Granularité du graphique">
+              <button
+                type="button"
+                onClick={() => setGranularity('monthly')}
+                aria-pressed={granularity === 'monthly'}
+                className={`segmented-btn ${granularity === 'monthly' ? 'segmented-btn-active' : ''}`}
+              >
+                Mensuel
+              </button>
+              <button
+                type="button"
+                onClick={() => setGranularity('weekly')}
+                aria-pressed={granularity === 'weekly'}
+                className={`segmented-btn ${granularity === 'weekly' ? 'segmented-btn-active' : ''}`}
+              >
+                Hebdo
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1 text-xs">
-            <button
-              type="button"
-              onClick={() => toggleSeries('current')}
-              aria-pressed={!hiddenSeries.has('current')}
-              className={`legend-btn focus:outline-none ${
-                hiddenSeries.has('current') ? 'legend-btn-hidden' : ''
-              }`}
-            >
+          <div className="flex items-center gap-4 text-xs">
+            <span className="inline-flex items-center gap-1.5">
               <span className="w-3.5 h-0.5 rounded-full" style={{ backgroundColor: 'var(--line-current)' }} />
               <span className="font-semibold text-primary">{currentYear}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => toggleSeries('previous')}
-              aria-pressed={!hiddenSeries.has('previous')}
-              className={`legend-btn focus:outline-none ${
-                hiddenSeries.has('previous') ? 'legend-btn-hidden' : ''
-              }`}
-            >
+            </span>
+            <span className="inline-flex items-center gap-1.5">
               <span
                 className="w-3.5 h-0.5 border-t-2 border-dashed"
                 style={{ borderColor: 'var(--line-previous)' }}
               />
               <span className="theme-text-secondary">{previousYear}</span>
-            </button>
+            </span>
           </div>
         </header>
 
@@ -198,7 +242,11 @@ const View2 = ({ data, isActive }: View2Props) => {
               <XAxis
                 dataKey="label"
                 stroke="var(--text-muted)"
-                interval={isMobile ? 1 : 0}
+                interval={
+                  granularity === 'monthly'
+                    ? isMobile ? 1 : 0
+                    : Math.max(0, Math.floor(chartData.length / (isMobile ? 7 : 10)) - 1)
+                }
                 tick={{ fontSize: 10, fontFamily: 'var(--font-mono)' }}
                 tickLine={false}
                 axisLine={{ stroke: 'var(--outline-strong)' }}
@@ -212,12 +260,11 @@ const View2 = ({ data, isActive }: View2Props) => {
                 tickLine={false}
                 axisLine={false}
               />
-              <Tooltip content={<MonthlyTooltip currentYear={currentYear} />} />
+              <Tooltip content={<ComparisonTooltip currentYear={currentYear} />} />
 
               <Line
                 type="monotone"
                 dataKey="avgN1"
-                hide={hiddenSeries.has('previous')}
                 stroke="var(--line-previous)"
                 strokeWidth={2}
                 strokeDasharray="5 4"
@@ -228,11 +275,10 @@ const View2 = ({ data, isActive }: View2Props) => {
               <Area
                 type="monotone"
                 dataKey="avgN"
-                hide={hiddenSeries.has('current')}
                 stroke="var(--line-current)"
                 strokeWidth={2.5}
                 fill="url(#stitchMonthlyArea)"
-                dot={{ r: 2.5, fill: 'var(--line-current)', strokeWidth: 0 }}
+                dot={granularity === 'monthly' ? { r: 2.5, fill: 'var(--line-current)', strokeWidth: 0 } : false}
                 connectNulls={false}
                 activeDot={{ r: 4.5, fill: 'var(--line-current)', stroke: 'var(--bg-card)', strokeWidth: 2 }}
               />
@@ -240,25 +286,29 @@ const View2 = ({ data, isActive }: View2Props) => {
           </ResponsiveContainer>
         </div>
 
-        {(bestMonth || worstMonth) && (
+        {(bestPeriod || worstPeriod) && (
           <footer className="border-t theme-border pt-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-[13px]">
-            {bestMonth && (
+            {bestPeriod && (
               <span className="text-primary tabular-nums">
-                <span className="hidden sm:inline">Meilleur mois relatif : </span>
+                <span className="hidden sm:inline">
+                  {granularity === 'monthly' ? 'Meilleur mois relatif : ' : 'Meilleure semaine relative : '}
+                </span>
                 <strong style={{ color: 'var(--status-positive)' }}>
-                  <span className="hidden sm:inline">{bestMonth.fullName}</span>
-                  <span className="sm:hidden">{bestMonth.label}</span>
-                  {' '}({(bestMonth.gapAvgPct ?? 0) >= 0 ? '+' : ''}{(bestMonth.gapAvgPct ?? 0).toFixed(1)}%)
+                  <span className="hidden sm:inline">{bestPeriod.fullName}</span>
+                  <span className="sm:hidden">{bestPeriod.label}</span>
+                  {' '}({(bestPeriod.gapAvgPct ?? 0) >= 0 ? '+' : ''}{(bestPeriod.gapAvgPct ?? 0).toFixed(1)}%)
                 </strong>
               </span>
             )}
-            {worstMonth && (
+            {worstPeriod && (
               <span className="text-primary tabular-nums">
-                <span className="hidden sm:inline">Mois le plus tendu : </span>
+                <span className="hidden sm:inline">
+                  {granularity === 'monthly' ? 'Mois le plus tendu : ' : 'Semaine la plus tendue : '}
+                </span>
                 <strong style={{ color: 'var(--status-negative)' }}>
-                  <span className="hidden sm:inline">{worstMonth.fullName}</span>
-                  <span className="sm:hidden">{worstMonth.label}</span>
-                  {' '}({(worstMonth.gapAvgPct ?? 0) >= 0 ? '+' : ''}{(worstMonth.gapAvgPct ?? 0).toFixed(1)}%)
+                  <span className="hidden sm:inline">{worstPeriod.fullName}</span>
+                  <span className="sm:hidden">{worstPeriod.label}</span>
+                  {' '}({(worstPeriod.gapAvgPct ?? 0) >= 0 ? '+' : ''}{(worstPeriod.gapAvgPct ?? 0).toFixed(1)}%)
                 </strong>
               </span>
             )}
