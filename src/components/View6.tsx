@@ -777,15 +777,9 @@ const View6 = ({ data }: View6Props) => {
             Touchez un jour pour son détail
           </span>
           <div className="flex items-center gap-3 tabular-nums font-mono">
-            <span>
-              <strong style={{ color: 'var(--status-positive)' }}>{stats.better}</strong>+
-            </span>
-            <span>
-              <strong className="text-primary">{stats.neutral}</strong>=
-            </span>
-            <span>
-              <strong style={{ color: 'var(--status-negative)' }}>{stats.worse}</strong>−
-            </span>
+            <strong style={{ color: 'var(--status-positive)' }}>{stats.better}</strong>
+            <strong className="text-primary">{stats.neutral}</strong>
+            <strong style={{ color: 'var(--status-negative)' }}>{stats.worse}</strong>
           </div>
         </div>
       </div>
