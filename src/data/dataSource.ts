@@ -46,6 +46,18 @@ interface GraphQLResponse {
 // Requête GraphQL — charge N et N-1 en une seule requête
 // ─────────────────────────────────────────────────────────────
 
+const GET_AVAILABLE_YEARS = `
+  query GetAvailableYears {
+    daily_acc_data(
+      distinct_on: year
+      where: { year: { _gte: 2026 } }
+      order_by: { year: desc }
+    ) {
+      year
+    }
+  }
+`;
+
 const GET_ALL_ACC_DATA = `
   query GetAllAccData($year: Int!, $prevYear: Int!) {
     daily_acc_data(
@@ -243,6 +255,21 @@ function transformRowsToAccData(currRows: RawDailyRow[], prevRows: RawDailyRow[]
 export interface LoadAllResult {
   accs: Record<string, AccData>;
   generatedAt: string;
+  activeYear: number;
+}
+
+/**
+ * Retourne la liste des années ISO consultables en base (>= 2026),
+ * triées de la plus récente à la plus ancienne.
+ */
+export async function loadAvailableYears(): Promise<number[]> {
+  const result = await graphqlRequest<{ daily_acc_data: Array<{ year: number }> }>(
+    GET_AVAILABLE_YEARS
+  );
+  const years = (result.daily_acc_data ?? [])
+    .map(r => Number(r.year))
+    .filter(y => Number.isInteger(y) && y >= 2026);
+  return Array.from(new Set(years)).sort((a, b) => b - a);
 }
 
 /**
@@ -307,5 +334,5 @@ export async function loadAllAccData(
         ? new Date(latestDate + 'T00:00:00').toISOString()
         : new Date().toISOString();
 
-  return { accs, generatedAt };
+  return { accs, generatedAt, activeYear };
 }

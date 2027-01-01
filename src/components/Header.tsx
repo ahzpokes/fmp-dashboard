@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { FRENCH_ACC } from '../utils/theme';
+import { useIsMobile } from '../hooks/useIsMobile';
 import '../../logo.css';
 
 type Theme = 'light' | 'dark';
@@ -7,6 +8,10 @@ type Theme = 'light' | 'dark';
 interface HeaderProps {
   selectedAcc: string;
   setSelectedAcc: (acc: string) => void;
+  selectedYear: number;
+  availableYears: number[];
+  onYearChange: (year: number) => void;
+  isYearLoading?: boolean;
   lastUpdate: Date;
   accList: string[];
   lastCompleteWeekLabel: string;
@@ -40,12 +45,18 @@ const formatShortTimestamp = (date: Date): string => {
 const Header = ({
   selectedAcc,
   setSelectedAcc,
+  selectedYear,
+  availableYears,
+  onYearChange,
+  isYearLoading = false,
   lastUpdate,
   accList,
   lastCompleteWeekLabel,
   theme,
   toggleTheme,
 }: HeaderProps) => {
+  const isMobile = useIsMobile();
+  const yearOptions = availableYears.length > 0 ? availableYears : [selectedYear];
   const { dsnaAccs, otherAccs } = useMemo(() => {
     const dsna = accList.filter((acc) => FRENCH_ACC.includes(acc));
     const others = accList.filter((acc) => !FRENCH_ACC.includes(acc));
@@ -103,7 +114,7 @@ const Header = ({
                 value={selectedAcc}
                 onChange={(e) => setSelectedAcc(e.target.value)}
                 className="
-                  h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-[13px] font-semibold min-w-0 max-w-[148px] sm:max-w-xs
+                  h-8 sm:h-9 px-2 sm:px-3 text-xs sm:text-[13px] font-semibold min-w-0 max-w-[126px] sm:max-w-xs
                   rounded-[8px] border cursor-pointer
                   focus:outline-none
                 "
@@ -132,6 +143,32 @@ const Header = ({
                     ))}
                   </optgroup>
                 )}
+              </select>
+            </label>
+
+            <label className="inline-flex items-center shrink-0">
+              <span className="sr-only">Année de référence</span>
+              <select
+                aria-label="Année de référence"
+                value={selectedYear}
+                disabled={isYearLoading}
+                onChange={(e) => onYearChange(Number(e.target.value))}
+                className={`
+                  h-8 sm:h-9 px-2 sm:px-2.5 text-xs sm:text-[13px] font-mono font-semibold tabular-nums
+                  rounded-[8px] border cursor-pointer focus:outline-none
+                  ${isYearLoading ? 'opacity-60 cursor-wait' : ''}
+                `}
+                style={{
+                  backgroundColor: 'var(--bg-card-alt)',
+                  color: 'var(--text-primary)',
+                  borderColor: 'var(--border-color)',
+                }}
+              >
+                {yearOptions.map((y) => (
+                  <option key={y} value={y}>
+                    {isMobile ? String(y) : `${y} vs ${y - 1}`}
+                  </option>
+                ))}
               </select>
             </label>
           </div>

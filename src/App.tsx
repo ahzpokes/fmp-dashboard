@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Header from './components/Header';
 import { useDynamicManifest } from './hooks/useDynamicManifest';
 import StatusBanner from './components/StatusBanner';
@@ -15,10 +15,11 @@ import {
   getLastCompleteWeek,
   getWeekData,
   getDataIsoYear,
+  getDefaultDataIsoYear,
   type AccData,
 } from './utils/dataHelpers';
 import { FRENCH_ACC, slugToAcc, accToSlug } from './utils/theme';
-import { loadAllAccData } from './data/dataSource';
+import { loadAllAccData, loadAvailableYears, type LoadAllResult } from './data/dataSource';
 
 type DataSource = 'remote' | 'local' | 'loading';
 type Theme = 'light' | 'dark';
@@ -37,20 +38,66 @@ function App() {
   const [data, setData] = useState<DataWithGeneratedAt | null>(null);
   const [dataError, setDataError] = useState<string | null>(null);
   const [dataSource, setDataSource] = useState<DataSource>('loading');
+  const [availableYears, setAvailableYears] = useState<number[]>([]);
+  const [selectedYear, setSelectedYear] = useState<number>(() => {
+    const param = Number(new URLSearchParams(window.location.search).get('year'));
+    if (Number.isInteger(param) && param >= 2026) return param;
+    return getDefaultDataIsoYear();
+  });
+  const [isYearLoading, setIsYearLoading] = useState<boolean>(false);
+  const yearCacheRef = useRef<Map<number, LoadAllResult>>(new Map());
 
-  // ─── Charge tous les ACCs depuis Nhost en une requête GraphQL ─────────────
+  // ─── Charge la liste des années disponibles (une seule fois) ──────────────
+  useEffect(() => {
+    let cancelled = false;
+    loadAvailableYears()
+      .then((years) => {
+        if (cancelled || years.length === 0) return;
+        setAvailableYears(years);
+        const param = Number(new URLSearchParams(window.location.search).get('year'));
+        if (!Number.isInteger(param) || !years.includes(param)) {
+          setSelectedYear(years[0]);
+        }
+      })
+      .catch(() => {
+        // Repli silencieux : l'année chargée sera ajoutée après loadAllAccData
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  // ─── Charge tous les ACCs de l'année sélectionnée (avec cache mémoire) ───
   useEffect(() => {
     let cancelled = false;
 
+    const cached = yearCacheRef.current.get(selectedYear);
+    if (cached) {
+      setData({ ...cached.accs, generated_at: cached.generatedAt });
+      setDataSource('remote');
+      setIsYearLoading(false);
+      return;
+    }
+
     const loadData = async () => {
+      setIsYearLoading(true);
       try {
-        const { accs, generatedAt } = await loadAllAccData();
+        const result = await loadAllAccData(selectedYear);
 
         if (cancelled) return;
 
-        const merged: DataWithGeneratedAt = { ...accs, generated_at: generatedAt };
-        setData(merged);
+        yearCacheRef.current.set(result.activeYear, result);
+        if (result.activeYear !== selectedYear) {
+          yearCacheRef.current.set(selectedYear, result);
+          setSelectedYear(result.activeYear);
+        }
+        setAvailableYears((prev) =>
+          prev.includes(result.activeYear)
+            ? prev
+            : [...prev, result.activeYear].sort((a, b) => b - a)
+        );
+
+        setData({ ...result.accs, generated_at: result.generatedAt });
         setDataSource('remote');
+        setDataError(null);
       } catch (err: any) {
         console.warn('Fallback local :', err.message);
         try {
@@ -66,12 +113,14 @@ function App() {
             setDataSource('local');
           }
         }
+      } finally {
+        if (!cancelled) setIsYearLoading(false);
       }
     };
 
     loadData();
     return () => { cancelled = true; };
-  }, []);
+  }, [selectedYear]);
 
   // ─── Routage par pathname (/reims, /brest, ...) avec fallback query ───
   const [selectedAcc, setSelectedAcc] = useState<string>(() => {
@@ -94,14 +143,30 @@ function App() {
 
   // ─── Tous les hooks doivent être appelés AVANT tout return conditionnel ───
 
-  // Synchronisation URL ↔ ACC sélectionné
+  // Synchronisation URL ↔ ACC sélectionné (préserve ?tab= et ?year=)
   useEffect(() => {
     const slug = accToSlug(selectedAcc);
     const targetPath = `/${slug}`;
     if (window.location.pathname !== targetPath) {
-      window.history.replaceState({}, '', targetPath);
+      window.history.replaceState({}, '', `${targetPath}${window.location.search}${window.location.hash}`);
     }
   }, [selectedAcc]);
+
+  // Synchronisation URL ↔ année sélectionnée (?year= si archive)
+  useEffect(() => {
+    if (availableYears.length === 0) return;
+    const defaultYear = availableYears[0];
+    const url = new URL(window.location.href);
+    if (selectedYear === defaultYear) {
+      url.searchParams.delete('year');
+    } else {
+      url.searchParams.set('year', String(selectedYear));
+    }
+    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+    if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== nextUrl) {
+      window.history.replaceState({}, '', nextUrl);
+    }
+  }, [selectedYear, availableYears]);
 
   // Onglet actif synchronisé avec ?tab=
   const [activeTab, setActiveTab] = useState<string>(() => {
@@ -233,6 +298,10 @@ function App() {
       <Header
         selectedAcc={selectedAcc}
         setSelectedAcc={setSelectedAcc}
+        selectedYear={dataYear}
+        availableYears={availableYears}
+        onYearChange={setSelectedYear}
+        isYearLoading={isYearLoading}
         lastUpdate={lastUpdate}
         accList={Object.keys(data).filter(k => k !== 'generated_at')}
         lastCompleteWeekLabel={lastCompleteWeekLabel}
@@ -262,6 +331,7 @@ function App() {
         />
 
         <Tabs
+          key={dataYear}
           activeTab={activeTab}
           onTabChange={setActiveTab}
           showDsnaTab={isDsnaAcc}
