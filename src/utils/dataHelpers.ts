@@ -455,6 +455,7 @@ export function computeAnnualKPIs(accData: AccData, maxWeek?: number): AnnualKPI
  */
 export function computeDailyAnnualKPIs(accData: AccData, maxDate?: string): DailyAnnualKPI {
   const weekly = accData.weekly || {};
+  const currentYear = getDataIsoYear(accData);
   const weekKeys = Object.keys(weekly).sort((a, b) => Number(a) - Number(b));
 
   let flights = 0;
@@ -478,6 +479,7 @@ export function computeDailyAnnualKPIs(accData: AccData, maxDate?: string): Dail
       const dateStr = wk.dates?.[d] || '';
       const f = Math.round(wk.flights?.[d] || 0);
       if (!dateStr || f <= 0) continue;
+      if (Number(dateStr.slice(0, 4)) !== currentYear) continue;
       if (maxDate && dateStr > maxDate) continue;
 
       daysWithData++;
