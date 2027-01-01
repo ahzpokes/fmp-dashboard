@@ -1,67 +1,80 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
+  ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
-import { getAnnualSeries, getLastCompleteWeek, getDataIsoYear, type AccData } from '../utils/dataHelpers';
-import { TrafficAndDelayLegend } from './ChartLegends';
-import PeriodToggle, { type PeriodOption } from './PeriodToggle';
+import {
+  computeDailyAnnualKPIs,
+  computeMonthlyBreakdown,
+  computeQuarterlyBreakdown,
+  getAnnualSeries,
+  getDataIsoYear,
+  getLastWeekWithData,
+  type AccData,
+} from '../utils/dataHelpers';
+import { useIsMobile } from '../hooks/useIsMobile';
 
 const formatNumber = (value: number | undefined | null): string => {
-  if (value === undefined || value === null) return '';
-  return value.toLocaleString('fr-FR');
+  if (value === undefined || value === null) return '—';
+  return Math.round(value).toLocaleString('fr-FR');
 };
 
-const formatCompact = (value: number | undefined | null): string => {
-  if (value === undefined || value === null) return '';
-  if (Math.abs(value) >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-  if (Math.abs(value) >= 1_000) return `${(value / 1_000).toFixed(0)}K`;
-  return value.toString();
+const formatShortDate = (dateStr: string): string => {
+  if (!dateStr) return '—';
+  const parts = dateStr.split('-');
+  if (parts.length !== 3) return dateStr;
+  return `${parts[2]}/${parts[1]}`;
 };
 
-interface CustomChartTooltipProps {
+interface ComparisonTooltipProps {
   active?: boolean;
   payload?: any[];
-  label?: string;
   currentYear: number;
 }
 
-const CustomChartTooltip = ({ active, payload, label, currentYear }: CustomChartTooltipProps) => {
+const ComparisonTooltip = ({ active, payload, currentYear }: ComparisonTooltipProps) => {
   if (!active || !payload || !payload.length) return null;
+  const row = payload[0]?.payload;
+  if (!row || !row.hasData) return null;
 
   const previousYear = currentYear - 1;
-
-  const valueMap: Record<string, number> = {};
-  payload.forEach(entry => { valueMap[entry.dataKey] = entry.value; });
-
-  const delayN = valueMap[`Délai ${currentYear}`] ?? 0;
-  const delayN1 = valueMap[`Délai ${previousYear}`] ?? 0;
-  const volN = valueMap[`Vols ${currentYear}`] ?? 0;
-  const volN1 = valueMap[`Vols ${previousYear}`] ?? 0;
+  const gap = row.gapAvgPct as number | null;
+  const isBetter = gap !== null && gap <= 0;
+  const gapColor = isBetter ? 'var(--status-positive)' : 'var(--status-negative)';
 
   return (
-    <div style={{
-      backgroundColor: 'var(--bg-card)',
-      border: '1px solid var(--border-color)',
-      borderRadius: 6, padding: '10px 14px', fontSize: 12,
-      color: 'var(--text-primary)', minWidth: 220,
-    }}>
-      <div style={{
-        display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', gap: 12,
-        fontWeight: 'bold', marginBottom: 6,
-        borderBottom: '1px solid var(--border-color)', paddingBottom: 6,
-      }}>
-        <span>Semaine {label}</span>
-        <span style={{ color: 'var(--accent-amber)', textAlign: 'right' }}>{currentYear}</span>
-        <span style={{ color: 'var(--accent-cyan)', textAlign: 'right' }}>{previousYear}</span>
+    <div className="tooltip">
+      <div className="tooltip-title">{row.fullName}</div>
+      <div className="grid-3-auto">
+        <span />
+        <span className="text-right font-semibold" style={{ color: 'var(--line-current)' }}>
+          {currentYear}
+        </span>
+        <span className="text-right font-semibold" style={{ color: 'var(--line-previous)' }}>
+          {previousYear}
+        </span>
+
+        <span className="theme-text-secondary">Délai / vol</span>
+        <span className="text-right font-mono tabular-nums font-semibold">
+          {row.avgDelayN !== null ? `${row.avgDelayN.toFixed(2)}m` : '—'}
+        </span>
+        <span className="text-right font-mono tabular-nums theme-text-muted">
+          {row.avgDelayN1 !== null ? `${row.avgDelayN1.toFixed(2)}m` : '—'}
+        </span>
+
+        <span className="theme-text-secondary">Vols</span>
+        <span className="text-right font-mono tabular-nums">{formatNumber(row.flightsN)}</span>
+        <span className="text-right font-mono tabular-nums theme-text-muted">
+          {formatNumber(row.flightsN1)}
+        </span>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', gap: '4px 12px' }}>
-        <span>Délai (min)</span>
-        <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{formatNumber(delayN)}</span>
-        <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', opacity: 0.7 }}>{formatNumber(delayN1)}</span>
-        <span>Vols</span>
-        <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{formatNumber(volN)}</span>
-        <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', opacity: 0.7 }}>{formatNumber(volN1)}</span>
-      </div>
+      {gap !== null && (
+        <div className="mt-2 pt-2 border-t theme-border flex items-center justify-between text-xs font-semibold">
+          <span className="theme-text-secondary">Écart moyen</span>
+          <span className="font-mono tabular-nums" style={{ color: gapColor }}>
+            {gap >= 0 ? '+' : ''}{gap.toFixed(1)}%
+          </span>
+        </div>
+      )}
     </div>
   );
 };
@@ -72,158 +85,397 @@ interface View2Props {
 }
 
 const View2 = ({ data, isActive }: View2Props) => {
+  const isMobile = useIsMobile();
   const currentYear = getDataIsoYear(data);
   const previousYear = currentYear - 1;
 
-  const { weeks, flights, flightsPrev, totalDelays, totalDelaysPrev } = getAnnualSeries(data);
-  const lastWeekWithData = getLastCompleteWeek(data);
-
-  const [period, setPeriod] = useState<PeriodOption>('12w');
+  const [granularity, setGranularity] = useState<'monthly' | 'weekly'>('monthly');
 
   useEffect(() => {
     if (isActive) {
       const timer = setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
       return () => clearTimeout(timer);
     }
-  }, [isActive, period]);
+  }, [isActive, granularity]);
 
-  // Calcul de la plage de semaines selon la période sélectionnée
-  const { startWeek, endWeek, periodLabel } = useMemo(() => {
-    if (period === '4w') {
-      return {
-        startWeek: Math.max(1, lastWeekWithData - 3),
-        endWeek: lastWeekWithData,
-        periodLabel: '4 dernières semaines',
-      };
-    }
-    if (period === '12w') {
-      return {
-        startWeek: Math.max(1, lastWeekWithData - 11),
-        endWeek: lastWeekWithData,
-        periodLabel: '12 dernières semaines',
-      };
-    }
-    return {
-      startWeek: 1,
-      endWeek: lastWeekWithData,
-      periodLabel: 'année complète',
-    };
-  }, [period, lastWeekWithData]);
+  const daily = useMemo(() => computeDailyAnnualKPIs(data), [data]);
+  const monthly = useMemo(() => computeMonthlyBreakdown(data, currentYear), [data, currentYear]);
+  const quarterly = useMemo(() => computeQuarterlyBreakdown(data, currentYear), [data, currentYear]);
+  const annualSeries = useMemo(() => getAnnualSeries(data), [data]);
+  const lastWeekWithData = getLastWeekWithData(data);
 
-  const chartData = useMemo(() => {
-    return weeks
-      .map((w, idx) => ({
-        week: w,
-        [`Délai ${currentYear}`]: Math.round(totalDelays[idx] || 0),
-        [`Délai ${previousYear}`]: Math.round(totalDelaysPrev[idx] || 0),
-        [`Vols ${currentYear}`]: Math.round(flights[idx] || 0),
-        [`Vols ${previousYear}`]: Math.round(flightsPrev[idx] || 0),
-      }))
-      .filter(d => d.week >= startWeek && d.week <= endWeek);
-  }, [weeks, totalDelays, totalDelaysPrev, flights, flightsPrev, startWeek, endWeek, currentYear, previousYear]);
-
-  // ─── Axe GAUCHE (délais, barres) : toujours à 0 ───
-  const maxDelay = Math.max(
-    1,
-    ...totalDelays.slice(startWeek - 1, endWeek),
-    ...totalDelaysPrev.slice(startWeek - 1, endWeek)
+  const monthlyChartData = useMemo(
+    () =>
+      monthly.map(m => ({
+        label: m.label,
+        fullName: m.fullName,
+        hasData: m.hasData,
+        avgDelayN: m.avgDelayN,
+        avgDelayN1: m.avgDelayN1,
+        flightsN: m.flightsN,
+        flightsN1: m.flightsN1,
+        gapAvgPct: m.gapAvgPct,
+        avgN: m.avgDelayN !== null ? Number(m.avgDelayN.toFixed(2)) : null,
+        avgN1: m.avgDelayN1 !== null ? Number(m.avgDelayN1.toFixed(2)) : null,
+      })),
+    [monthly]
   );
-  const yLeftMax = Math.ceil(maxDelay / 500) * 500 || 500;
-  const yLeftTicks = Array.from({ length: yLeftMax / 500 + 1 }, (_, i) => i * 500);
 
-  // ─── Axe DROIT (vols, lignes) : auto-scale ───
-  const { yRightMin, yRightMax, yRightTicks } = useMemo(() => {
-    const flightsN = flights.slice(startWeek - 1, endWeek).filter(v => v > 0);
-    const flightsN1 = flightsPrev.slice(startWeek - 1, endWeek).filter(v => v > 0);
-    const allVals = [...flightsN, ...flightsN1];
+  const weeklyChartData = useMemo(() => {
+    const { weeks, flights, flightsPrev, delaysPerFlight, delaysPerFlightPrev } = annualSeries;
+    return weeks
+      .filter(w => w <= lastWeekWithData)
+      .map((w, idx) => {
+        const fN = flights[idx] || 0;
+        const fN1 = flightsPrev[idx] || 0;
+        const avgDelayN = fN > 0 ? delaysPerFlight[idx] : null;
+        const avgDelayN1 = fN1 > 0 ? delaysPerFlightPrev[idx] : null;
+        const gapAvgPct =
+          avgDelayN !== null && avgDelayN1 !== null && avgDelayN1 > 0
+            ? ((avgDelayN - avgDelayN1) / avgDelayN1) * 100
+            : null;
+        return {
+          label: `S${w}`,
+          fullName: `Semaine ${w}`,
+          hasData: fN > 0 || fN1 > 0,
+          avgDelayN,
+          avgDelayN1,
+          flightsN: fN,
+          flightsN1: fN1,
+          gapAvgPct,
+          avgN: avgDelayN !== null ? Number(avgDelayN.toFixed(2)) : null,
+          avgN1: avgDelayN1 !== null ? Number(avgDelayN1.toFixed(2)) : null,
+        };
+      });
+  }, [annualSeries, lastWeekWithData]);
 
-    if (allVals.length === 0) {
-      return { yRightMin: 0, yRightMax: 1000, yRightTicks: [0, 500, 1000] };
+  const chartData = granularity === 'monthly' ? monthlyChartData : weeklyChartData;
+
+  const yMax = useMemo(() => {
+    const vals = chartData.flatMap(d => [d.avgDelayN ?? 0, d.avgDelayN1 ?? 0]);
+    const rawMax = Math.max(0.5, ...vals);
+    return Math.ceil(rawMax * 1.15 * 2) / 2;
+  }, [chartData]);
+
+  const { bestPeriod, worstPeriod } = useMemo(() => {
+    const withGap = chartData.filter(d => d.gapAvgPct !== null);
+    if (withGap.length === 0) return { bestPeriod: null, worstPeriod: null };
+    let best = withGap[0];
+    let worst = withGap[0];
+    for (const d of withGap) {
+      if ((d.gapAvgPct ?? 0) < (best.gapAvgPct ?? 0)) best = d;
+      if ((d.gapAvgPct ?? 0) > (worst.gapAvgPct ?? 0)) worst = d;
     }
+    return { bestPeriod: best, worstPeriod: worst };
+  }, [chartData]);
 
-    const min = Math.min(...allVals);
-    const max = Math.max(...allVals);
-
-    // Padding de 10% en dessous du minimum, 5% au-dessus du maximum
-    const paddingBottom = Math.max(100, min * 0.10);
-    const paddingTop = Math.max(100, max * 0.05);
-
-    const rawMin = Math.max(0, min - paddingBottom);
-    const rawMax = max + paddingTop;
-
-    // Arrondi à la centaine
-    const yMin = Math.floor(rawMin / 100) * 100;
-    const yMax = Math.ceil(rawMax / 100) * 100;
-
-    // Génération des ticks avec un pas adapté
-    const range = yMax - yMin;
-    let step = 100;
-    if (range > 2000) step = 500;
-    if (range > 5000) step = 1000;
-    if (range > 10000) step = 2000;
-
-    const ticks = [];
-    for (let v = yMin; v <= yMax; v += step) ticks.push(v);
-    if (ticks[ticks.length - 1] < yMax) ticks.push(yMax);
-
-    return { yRightMin: yMin, yRightMax: yMax, yRightTicks: ticks };
-  }, [flights, flightsPrev, startWeek, endWeek]);
-
-  const tickInterval = chartData.length <= 14 ? 0 : Math.floor(chartData.length / 12);
+  const netDelayDelta = daily.totalDelay - daily.totalDelayPrev;
+  const isNetSaving = netDelayDelta <= 0;
 
   return (
-    <div className="theme-card p-5 rounded-lg">
-      <div className="flex justify-between items-start mb-4 flex-wrap gap-3">
-        <div>
-          <h3 className="text-base font-semibold text-primary">
-            Trafic et Délai – {currentYear} vs {previousYear}
-          </h3>
-          <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-            {periodLabel} — échelle des vols auto-adaptée
-          </p>
-        </div>
-        <PeriodToggle value={period} onChange={setPeriod} />
-      </div>
-      <div style={{ width: '100%', height: 420 }}>
-        <ResponsiveContainer>
-          <ComposedChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
-            <XAxis
-              dataKey="week"
-              stroke="var(--text-muted)"
-              type="category"
-              interval={tickInterval}
-              tick={{ fontSize: 11 }}
-            />
-            <YAxis
-              yAxisId="left"
-              stroke="var(--text-muted)"
-              domain={[0, yLeftMax]}
-              ticks={yLeftTicks}
-              tickFormatter={formatCompact}
-              width={60}
-            />
-            <YAxis
-              yAxisId="right"
-              orientation="right"
-              stroke="var(--text-muted)"
-              domain={[yRightMin, yRightMax]}
-              ticks={yRightTicks}
-              tickFormatter={formatCompact}
-              width={60}
-            />
-            <Tooltip content={<CustomChartTooltip currentYear={currentYear} />} cursor={false} />
-            <Legend content={<TrafficAndDelayLegend currentYear={currentYear} previousYear={previousYear} />} />
+    <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch gap-4 sm:gap-6">
+      {/* Gauche (7 cols) : Courbe comparative mensuelle / hebdomadaire */}
+      <section className="lg:col-span-7 theme-card p-4 sm:p-6 flex flex-col justify-between gap-4">
+        <header className="flex flex-col gap-2.5">
+          <div className="flex items-start justify-between gap-3 flex-wrap">
+            <div>
+              <h2 className="font-headline text-base sm:text-xl font-semibold text-primary">
+                <span className="hidden sm:inline">
+                  Délai Moyen / Vol : Courbe {currentYear} vs {previousYear}
+                </span>
+                <span className="sm:hidden">
+                  Courbe {granularity === 'monthly' ? 'Mensuelle' : 'Hebdomadaire'} (min/vol)
+                </span>
+              </h2>
+              <p className="hidden sm:block text-[13px] mt-0.5 theme-text-secondary">
+                {granularity === 'monthly'
+                  ? 'Évolution mensuelle (min/vol) de Janvier à Décembre'
+                  : `Évolution hebdomadaire (min/vol) — S1 à S${lastWeekWithData}`}
+              </p>
+            </div>
 
-            <Bar yAxisId="left" dataKey={`Délai ${currentYear}`} fill="#3b82f6" />
-            <Bar yAxisId="left" dataKey={`Délai ${previousYear}`} fill="#93c5fd" />
-            <Line yAxisId="right" type="monotone" dataKey={`Vols ${currentYear}`}
-              stroke="var(--line-current)" dot={false} strokeWidth={2.5} />
-            <Line yAxisId="right" type="monotone" dataKey={`Vols ${previousYear}`}
-              stroke="var(--line-previous)" dot={false} strokeWidth={2} strokeDasharray="5 5" />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
+            <div className="segmented-track text-xs shrink-0" role="group" aria-label="Granularité du graphique">
+              <button
+                type="button"
+                onClick={() => setGranularity('monthly')}
+                aria-pressed={granularity === 'monthly'}
+                className={`segmented-btn ${granularity === 'monthly' ? 'segmented-btn-active' : ''}`}
+              >
+                Mensuel
+              </button>
+              <button
+                type="button"
+                onClick={() => setGranularity('weekly')}
+                aria-pressed={granularity === 'weekly'}
+                className={`segmented-btn ${granularity === 'weekly' ? 'segmented-btn-active' : ''}`}
+              >
+                Hebdo
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 text-xs">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3.5 h-0.5 rounded-full" style={{ backgroundColor: 'var(--line-current)' }} />
+              <span className="font-semibold text-primary">{currentYear}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="w-3.5 h-0.5 border-t-2 border-dashed"
+                style={{ borderColor: 'var(--line-previous)' }}
+              />
+              <span className="theme-text-secondary">{previousYear}</span>
+            </span>
+          </div>
+        </header>
+
+        <div style={{ width: '100%', height: isMobile ? 210 : 310 }}>
+          <ResponsiveContainer>
+            <ComposedChart data={chartData} margin={{ top: 10, right: isMobile ? 8 : 14, left: 0, bottom: 4 }}>
+              <defs>
+                <linearGradient id="stitchMonthlyArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="var(--line-current)" stopOpacity={0.22} />
+                  <stop offset="95%" stopColor="var(--line-current)" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
+              <XAxis
+                dataKey="label"
+                stroke="var(--text-muted)"
+                interval={
+                  granularity === 'monthly'
+                    ? isMobile ? 1 : 0
+                    : Math.max(0, Math.floor(chartData.length / (isMobile ? 7 : 10)) - 1)
+                }
+                tick={{ fontSize: 10, fontFamily: 'var(--font-mono)' }}
+                tickLine={false}
+                axisLine={{ stroke: 'var(--outline-strong)' }}
+              />
+              <YAxis
+                stroke="var(--text-muted)"
+                domain={[0, yMax]}
+                tickFormatter={(v) => `${Number(v).toFixed(1)}m`}
+                width={isMobile ? 38 : 48}
+                tick={{ fontSize: 10, fontFamily: 'var(--font-mono)' }}
+                tickLine={false}
+                axisLine={false}
+              />
+              <Tooltip content={<ComparisonTooltip currentYear={currentYear} />} />
+
+              <Line
+                type="monotone"
+                dataKey="avgN1"
+                stroke="var(--line-previous)"
+                strokeWidth={2}
+                strokeDasharray="5 4"
+                dot={false}
+                connectNulls={false}
+                activeDot={{ r: 4, fill: 'var(--line-previous)', stroke: 'var(--bg-card)', strokeWidth: 2 }}
+              />
+              <Area
+                type="monotone"
+                dataKey="avgN"
+                stroke="var(--line-current)"
+                strokeWidth={2.5}
+                fill="url(#stitchMonthlyArea)"
+                dot={granularity === 'monthly' ? { r: 2.5, fill: 'var(--line-current)', strokeWidth: 0 } : false}
+                connectNulls={false}
+                activeDot={{ r: 4.5, fill: 'var(--line-current)', stroke: 'var(--bg-card)', strokeWidth: 2 }}
+              />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+
+        {(bestPeriod || worstPeriod) && (
+          <footer className="border-t theme-border pt-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-[13px]">
+            {bestPeriod && (
+              <span className="text-primary tabular-nums">
+                <span className="hidden sm:inline">
+                  {granularity === 'monthly' ? 'Meilleur mois relatif : ' : 'Meilleure semaine relative : '}
+                </span>
+                <strong style={{ color: 'var(--status-positive)' }}>
+                  <span className="hidden sm:inline">{bestPeriod.fullName}</span>
+                  <span className="sm:hidden">{bestPeriod.label}</span>
+                  {' '}({(bestPeriod.gapAvgPct ?? 0) >= 0 ? '+' : ''}{(bestPeriod.gapAvgPct ?? 0).toFixed(1)}%)
+                </strong>
+              </span>
+            )}
+            {worstPeriod && (
+              <span className="text-primary tabular-nums">
+                <span className="hidden sm:inline">
+                  {granularity === 'monthly' ? 'Mois le plus tendu : ' : 'Semaine la plus tendue : '}
+                </span>
+                <strong style={{ color: 'var(--status-negative)' }}>
+                  <span className="hidden sm:inline">{worstPeriod.fullName}</span>
+                  <span className="sm:hidden">{worstPeriod.label}</span>
+                  {' '}({(worstPeriod.gapAvgPct ?? 0) >= 0 ? '+' : ''}{(worstPeriod.gapAvgPct ?? 0).toFixed(1)}%)
+                </strong>
+              </span>
+            )}
+          </footer>
+        )}
+      </section>
+
+      {/* Droite (5 cols) : Bilan Annuel & Trimestriel */}
+      <section className="lg:col-span-5 theme-card p-4 sm:p-6 flex flex-col justify-between gap-4">
+        <div className="flex flex-col gap-3">
+          <header className="flex items-center justify-between gap-2">
+            <h2 className="font-headline text-base sm:text-xl font-semibold text-primary">
+              <span className="hidden sm:inline">Bilan Annuel &amp; Trimestriel</span>
+              <span className="sm:hidden">Bilan Trimestriel</span>
+            </h2>
+            <span className="font-mono text-xs theme-text-muted tabular-nums">
+              Au {formatShortDate(daily.lastDate)}
+            </span>
+          </header>
+
+          {/* Desktop / Tablette : Tableau 4 colonnes */}
+          <div className="hidden sm:block overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b theme-border">
+                  <th className="py-2 text-xs font-semibold theme-text-secondary">Indicateur</th>
+                  <th className="py-2 text-xs font-semibold theme-text-secondary text-right">{previousYear}</th>
+                  <th className="py-2 text-xs font-semibold text-primary text-right">{currentYear}</th>
+                  <th className="py-2 text-xs font-semibold theme-text-secondary text-right">Écart</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+                <tr>
+                  <td className="py-2.5 text-[13px] text-primary">Vols traités</td>
+                  <td className="py-2.5 font-mono text-xs theme-text-secondary text-right tabular-nums">
+                    {formatNumber(daily.flightsPrev)}
+                  </td>
+                  <td className="py-2.5 font-mono text-xs text-primary font-medium text-right tabular-nums">
+                    {formatNumber(daily.flights)}
+                  </td>
+                  <td
+                    className="py-2.5 font-mono text-xs font-semibold text-right tabular-nums"
+                    style={{ color: 'var(--accent-cyan)' }}
+                  >
+                    {daily.flightsPct >= 0 ? '+' : ''}{daily.flightsPct.toFixed(2)}%
+                  </td>
+                </tr>
+                <tr>
+                  <td className="py-2.5 text-[13px] text-primary">Délai total (min)</td>
+                  <td className="py-2.5 font-mono text-xs theme-text-secondary text-right tabular-nums">
+                    {formatNumber(daily.totalDelayPrev)}
+                  </td>
+                  <td className="py-2.5 font-mono text-xs text-primary font-medium text-right tabular-nums">
+                    {formatNumber(daily.totalDelay)}
+                  </td>
+                  <td
+                    className="py-2.5 font-mono text-xs font-semibold text-right tabular-nums"
+                    style={{ color: daily.delayPct <= 0 ? 'var(--status-positive)' : 'var(--status-negative)' }}
+                  >
+                    {daily.delayPct >= 0 ? '+' : ''}{daily.delayPct.toFixed(2)}%
+                  </td>
+                </tr>
+                <tr>
+                  <td className="py-2.5 text-[13px] text-primary">Délai moyen / vol</td>
+                  <td className="py-2.5 font-mono text-xs theme-text-secondary text-right tabular-nums">
+                    {daily.avgDelayPrev.toFixed(2)} min
+                  </td>
+                  <td className="py-2.5 font-mono text-xs text-primary font-medium text-right tabular-nums">
+                    {daily.avgDelay.toFixed(2)} min
+                  </td>
+                  <td
+                    className="py-2.5 font-mono text-xs font-semibold text-right tabular-nums"
+                    style={{ color: daily.avgDelayPct <= 0 ? 'var(--status-positive)' : 'var(--status-negative)' }}
+                  >
+                    {daily.avgDelayPct >= 0 ? '+' : ''}{daily.avgDelayPct.toFixed(2)}%
+                  </td>
+                </tr>
+
+                {quarterly.map(q => {
+                  const gap = q.gapAvgPct;
+                  const gapColor =
+                    gap === null
+                      ? 'var(--text-muted)'
+                      : gap <= 0
+                        ? 'var(--status-positive)'
+                        : 'var(--status-negative)';
+
+                  return (
+                    <tr key={q.id}>
+                      <td className="py-2.5 text-[13px] text-primary">
+                        {q.id}{' '}
+                        <span className="font-mono text-xs theme-text-muted">({q.rangeLabel})</span>
+                      </td>
+                      <td className="py-2.5 font-mono text-xs theme-text-secondary text-right tabular-nums">
+                        {q.avgDelayN1 !== null ? `${q.avgDelayN1.toFixed(2)} min` : '—'}
+                      </td>
+                      <td className="py-2.5 font-mono text-xs text-primary font-medium text-right tabular-nums">
+                        {q.avgDelayN !== null ? `${q.avgDelayN.toFixed(2)} min` : '—'}
+                      </td>
+                      <td
+                        className="py-2.5 font-mono text-xs font-semibold text-right tabular-nums"
+                        style={{ color: gapColor }}
+                      >
+                        {gap !== null ? `${gap >= 0 ? '+' : ''}${gap.toFixed(1)}%` : '—'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile (< sm) : liste compacte T1..T4 fidèle à ComparaisonMobile.html */}
+          <div className="sm:hidden flex flex-col gap-1.5">
+            {quarterly.map(q => {
+              const gap = q.gapAvgPct;
+              const gapColor =
+                gap === null
+                  ? 'var(--text-muted)'
+                  : gap <= 0
+                    ? 'var(--status-positive)'
+                    : 'var(--status-negative)';
+
+              return (
+                <div
+                  key={q.id}
+                  className="p-2.5 rounded-[8px] flex items-center justify-between gap-2"
+                  style={{ backgroundColor: 'var(--bg-card-alt)' }}
+                >
+                  <span className="text-xs text-primary tabular-nums">
+                    <strong>{q.id}</strong> ({q.rangeLabel}) ·{' '}
+                    {q.avgDelayN !== null ? q.avgDelayN.toFixed(2) : '—'} vs{' '}
+                    {q.avgDelayN1 !== null ? q.avgDelayN1.toFixed(2) : '—'}
+                  </span>
+                  <span
+                    className="font-mono text-xs font-semibold tabular-nums shrink-0"
+                    style={{ color: gapColor }}
+                  >
+                    {gap !== null ? `${gap >= 0 ? '+' : ''}${gap.toFixed(1)}%` : '—'}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Encart net économie / surplus de retard */}
+        <div
+          className="p-3 rounded-[8px] flex items-center justify-between gap-2"
+          style={{ backgroundColor: 'var(--bg-card-alt)' }}
+        >
+          <span className="text-xs sm:text-[13px] font-medium text-primary">
+            {isNetSaving
+              ? `Économie nette de retard vs ${previousYear}`
+              : `Surplus net de retard vs ${previousYear}`}
+          </span>
+          <span
+            className="px-2.5 py-0.5 rounded-full font-mono text-xs font-semibold tabular-nums shrink-0"
+            style={{
+              backgroundColor: isNetSaving ? 'var(--status-positive-bg)' : 'var(--status-negative-bg)',
+              color: isNetSaving ? 'var(--status-positive-fg)' : 'var(--status-negative-fg)',
+            }}
+          >
+            {netDelayDelta >= 0 ? '+' : ''}{formatNumber(netDelayDelta)} min
+          </span>
+        </div>
+      </section>
     </div>
   );
 };

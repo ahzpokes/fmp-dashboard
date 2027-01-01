@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Button — RADIS FMP Design System</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body p-gutter-xl max-w-5xl mx-auto">
+
+  <header class="mb-gutter-xl border-b border-light-outline-variant pb-gutter-md">
+    <h1 class="font-headline text-headline-lg text-light-on-surface mb-gutter-xs" data-design-text-token="headline-lg">Button</h1>
+    <p class="text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+      Boutons d'action pour la navigation, les filtres de période et les commandes utilitaires du tableau de bord FMP.
+    </p>
+  </header>
+
+  <section class="mb-gutter-xl">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-gutter-xs" data-design-text-token="headline-md">primary</h2>
+    <p class="text-body-sm text-light-on-surface-variant mb-gutter-md" data-design-text-token="body-sm">
+      Action principale sur une vue (ex. : réinitialiser un filtre, valider une sélection).
+    </p>
+    <div class="flex flex-wrap items-center gap-gutter-md">
+      <div class="flex flex-col items-start gap-gutter-xs">
+        <span class="text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Default</span>
+        <!-- COMPONENT: button-primary -->
+        <button
+          data-component-id="button-primary"
+          data-component-type="button"
+          data-component-variant="primary"
+          type="button"
+          class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change"
+        >
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Exporter la synthèse</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-start gap-gutter-xs">
+        <span class="text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Disabled</span>
+        <!-- COMPONENT: button-primary-disabled -->
+        <button
+          data-component-id="button-primary-disabled"
+          data-component-type="button"
+          data-component-variant="primary"
+          type="button"
+          disabled
+          class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-high text-light-on-surface-variant opacity-60 cursor-not-allowed"
+        >
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Indisponible</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="mb-gutter-xl">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-gutter-xs" data-design-text-token="headline-md">secondary</h2>
+    <p class="text-body-sm text-light-on-surface-variant mb-gutter-md" data-design-text-token="body-sm">
+      Action secondaire ou bascule de mode (ex. : filtre actif/inactif, comparaison N-1).
+    </p>
+    <div class="flex flex-wrap items-center gap-gutter-md">
+      <!-- COMPONENT: button-secondary -->
+      <button
+        data-component-id="button-secondary"
+        data-component-type="button"
+        data-component-variant="secondary"
+        type="button"
+        class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change"
+      >
+        <span class="font-label text-label-lg" data-design-text-token="label-lg">Comparer N-1</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="mb-gutter-xl">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-gutter-xs" data-design-text-token="headline-md">icon</h2>
+    <p class="text-body-sm text-light-on-surface-variant mb-gutter-md" data-design-text-token="body-sm">
+      Bouton icône compact pour l'en-tête (bascule thème, actualisation, menu mobile).
+    </p>
+    <div class="flex flex-wrap items-center gap-gutter-md">
+      <!-- COMPONENT: button-icon -->
+      <button
+        data-component-id="button-icon"
+        data-component-type="button"
+        data-component-variant="icon"
+        type="button"
+        aria-label="Basculer le thème"
+        class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">dark_mode</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="mb-gutter-xl">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-gutter-xs" data-design-text-token="headline-md">with-icon</h2>
+    <p class="text-body-sm text-light-on-surface-variant mb-gutter-md" data-design-text-token="body-sm">
+      Bouton avec icône d'accompagnement pour rendre l'action immédiatement reconnaissable.
+    </p>
+    <div class="flex flex-wrap items-center gap-gutter-md">
+      <!-- COMPONENT: button-with-icon -->
+      <button
+        data-component-id="button-with-icon"
+        data-component-type="button"
+        data-component-variant="with-icon"
+        type="button"
+        class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change"
+      >
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">refresh</span>
+        <span class="font-label text-label-lg" data-design-text-token="label-lg">Actualiser les données</span>
+      </button>
+    </div>
+  </section>
+
+</body>
+</html>

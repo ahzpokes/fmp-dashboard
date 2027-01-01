@@ -3,17 +3,17 @@
  */
 
 export const CAUSE_COLORS = {
-  capacity: '#3b82f6',
-  weather: '#10b981',
-  other: '#f59e0b',
-  disruption: '#ef4444',
+  capacity: 'var(--cause-capacity)',
+  weather: 'var(--cause-weather)',
+  other: 'var(--cause-other)',
+  disruption: 'var(--cause-disruption)',
 };
 
 export const CAUSE_COLORS_PREV = {
-  capacity: '#93c5fd',
-  weather: '#6ee7b7',
-  other: '#fcd34d',
-  disruption: '#fca5a5',
+  capacity: 'var(--cause-capacity-prev)',
+  weather: 'var(--cause-weather-prev)',
+  other: 'var(--cause-other-prev)',
+  disruption: 'var(--cause-disruption-prev)',
 };
 
 export const COMPARISON_COLORS = {

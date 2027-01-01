@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Select — RADIS FMP Design System</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body p-gutter-xl max-w-5xl mx-auto">
+
+  <header class="mb-gutter-xl border-b border-light-outline-variant pb-gutter-md">
+    <h1 class="font-headline text-headline-lg text-light-on-surface mb-gutter-xs" data-design-text-token="headline-lg">Select</h1>
+    <p class="text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+      Sélecteur de centre en route (ACC) dans l'en-tête principal de RADIS.
+    </p>
+  </header>
+
+  <section class="mb-gutter-xl">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-gutter-xs" data-design-text-token="headline-md">native</h2>
+    <p class="text-body-sm text-light-on-surface-variant mb-gutter-md" data-design-text-token="body-sm">
+      Sélecteur natif accessible, compact et lisible sur desktop comme sur mobile.
+    </p>
+    <div class="flex flex-wrap items-center gap-gutter-md">
+      <!-- COMPONENT: select-native -->
+      <label data-component-id="select-native" data-component-type="select" data-component-variant="native" class="inline-flex items-center gap-gutter-sm">
+        <span class="sr-only" data-design-text-token="label-sm">Centre ACC</span>
+        <select class="font-label text-label-lg bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded px-gutter-md py-gutter-sm pr-gutter-xl focus:outline-none focus:ring-2 focus:ring-light-primary focus:border-light-primary transition-colors duration-state-change ease-state-change">
+          <option value="reims" selected data-design-text-token="label-lg">REIMS ACC</option>
+          <option value="paris" data-design-text-token="label-lg">PARIS ACC</option>
+          <option value="brest" data-design-text-token="label-lg">BREST ACC</option>
+          <option value="bordeaux" data-design-text-token="label-lg">BORDEAUX ACC</option>
+          <option value="marseille" data-design-text-token="label-lg">MARSEILLE ACC</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+</body>
+</html>

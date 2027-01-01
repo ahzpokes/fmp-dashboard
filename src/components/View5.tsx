@@ -1,27 +1,28 @@
 import { useMemo, useEffect, useState } from 'react';
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-  ComposedChart, Line
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
+  ComposedChart, Line,
 } from 'recharts';
-import { getLastCompleteWeek, getDataIsoYear, type AccData } from '../utils/dataHelpers';
+import {
+  computeDailyAnnualKPIs,
+  getLastCompleteWeek,
+  getDataIsoYear,
+  type AccData,
+} from '../utils/dataHelpers';
 import { FRENCH_ACC } from '../utils/theme';
+import { useIsMobile } from '../hooks/useIsMobile';
 
-// Palette stable pour identifier chaque CRNA (partagée entre les 2 graphiques)
 const CRNA_COLORS: Record<string, string> = {
-  'BREST': '#00b4d8',
-  'BORDEAUX': '#f59e0b',
-  'MARSEILLE': '#8b5cf6',
-  'REIMS': '#10b981',
-  'PARIS': '#ef4444',
+  BREST: '#006398',
+  BORDEAUX: '#B45309',
+  MARSEILLE: '#8b5cf6',
+  REIMS: '#005D42',
+  PARIS: '#BE0037',
 };
-
-// Couleurs neutres pour la comparaison N / N-1
-const COLOR_N = '#3b82f6';      // bleu vif : année en cours
-const COLOR_N1 = '#93c5fd';     // bleu clair : année précédente
 
 const formatNumber = (value: number | undefined | null): string => {
   if (value === undefined || value === null) return '';
-  return value.toLocaleString('fr-FR');
+  return Math.round(value).toLocaleString('fr-FR');
 };
 
 const formatCompact = (value: number | undefined | null): string => {
@@ -31,85 +32,13 @@ const formatCompact = (value: number | undefined | null): string => {
   return value.toString();
 };
 
-// ─── Tick personnalisé pour l'axe X (libellés colorés par CRNA) ───
-interface ColoredCrnaTickProps {
-  x?: number;
-  y?: number;
-  payload?: { value: string };
-}
-
-const ColoredCrnaTick = ({ x = 0, y = 0, payload }: ColoredCrnaTickProps) => {
-  if (!payload) return null;
-  const color = CRNA_COLORS[payload.value] || 'var(--text-muted)';
-  return (
-    <text
-      x={x}
-      y={y + 14}
-      textAnchor="middle"
-      fill={color}
-      fontSize={12}
-      fontWeight={700}
-    >
-      {payload.value}
-    </text>
-  );
+const formatDateFr = (dateStr: string): string => {
+  if (!dateStr) return '—';
+  const parts = dateStr.split('-');
+  if (parts.length !== 3) return dateStr;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
 };
 
-// ─── Tooltip du graphique délai moyen ───
-interface DelayBarTooltipProps {
-  active?: boolean;
-  payload?: any[];
-  label?: string;
-  currentYear: number;
-}
-
-const DelayBarTooltip = ({ active, payload, label, currentYear }: DelayBarTooltipProps) => {
-  if (!active || !payload || !payload.length) return null;
-  const previousYear = currentYear - 1;
-
-  const valueMap: Record<string, number> = {};
-  payload.forEach(entry => { valueMap[entry.dataKey] = entry.value; });
-
-  const valN = valueMap[`delayAvg_${currentYear}`] ?? 0;
-  const valN1 = valueMap[`delayAvg_${previousYear}`] ?? 0;
-  const gap = valN1 > 0 ? ((valN - valN1) / valN1) * 100 : 0;
-  const isBetter = gap <= 0;
-  const gapColor = isBetter ? '#10b981' : '#ef4444';
-
-  return (
-    <div style={{
-      backgroundColor: 'var(--bg-card)',
-      border: '1px solid var(--border-color)',
-      borderRadius: 6, padding: '10px 14px', fontSize: 12,
-      color: 'var(--text-primary)', minWidth: 220,
-    }}>
-      <div style={{
-        fontWeight: 'bold', borderBottom: '1px solid var(--border-color)',
-        paddingBottom: 4, marginBottom: 6,
-        color: (label && CRNA_COLORS[label]) || 'var(--text-primary)',
-      }}>
-        {label}
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px' }}>
-        <span style={{ color: 'var(--accent-amber)' }}>{currentYear}</span>
-        <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-          {valN.toFixed(2)} min/vol
-        </span>
-        <span style={{ color: 'var(--accent-cyan)' }}>{previousYear}</span>
-        <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', opacity: 0.8 }}>
-          {valN1.toFixed(2)} min/vol
-        </span>
-        <div style={{ gridColumn: 'span 2', borderTop: '1px solid var(--border-color)', margin: '6px 0' }} />
-        <span style={{ fontWeight: 'bold', color: gapColor }}>Écart</span>
-        <span style={{ textAlign: 'right', fontWeight: 'bold', color: gapColor, fontVariantNumeric: 'tabular-nums' }}>
-          {gap >= 0 ? '+' : ''}{gap.toFixed(1)}%
-        </span>
-      </div>
-    </div>
-  );
-};
-
-// ─── Tooltip du graphique vols ───
 interface FlightsTooltipProps {
   active?: boolean;
   payload?: any[];
@@ -120,19 +49,17 @@ const FlightsTooltip = ({ active, payload, label }: FlightsTooltipProps) => {
   if (!active || !payload || !payload.length) return null;
   const sorted = [...payload].sort((a, b) => (b.value || 0) - (a.value || 0));
   return (
-    <div style={{
-      backgroundColor: 'var(--bg-card)',
-      border: '1px solid var(--border-color)',
-      borderRadius: 6, padding: '10px 14px', fontSize: 12,
-      color: 'var(--text-primary)', minWidth: 180,
-    }}>
-      <div style={{ fontWeight: 'bold', borderBottom: '1px solid var(--border-color)', paddingBottom: 4, marginBottom: 6 }}>
+    <div className="tooltip" style={{ minWidth: 180 }}>
+      <div className="tooltip-title font-mono">
         Semaine {label}
       </div>
       {sorted.map((entry, i) => (
-        <div key={i} style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 8, margin: '2px 0' }}>
-          <span style={{ color: entry.color, fontWeight: 500 }}>{entry.name}</span>
-          <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+        <div key={i} className="grid-2-auto my-0.5" style={{ gap: 8 }}>
+          <span className="flex items-center gap-1.5 font-medium" style={{ color: entry.color }}>
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: entry.color }} />
+            {entry.name}
+          </span>
+          <span className="text-right font-mono tabular-nums">
             {formatNumber(entry.value)}
           </span>
         </div>
@@ -153,21 +80,25 @@ interface CrnaStat {
   delayAvgN1: number;
   gapDelayAvgPct: number;
   evolVolsPct: number;
+  dominantCauseLabel: string;
+  dominantCausePct: number;
   flightsArr: number[];
   flightsPrevArr: number[];
 }
 
 interface View5Props {
   data: Record<string, AccData>;
+  selectedAcc?: string;
   isActive?: boolean;
 }
 
-const View5 = ({ data, isActive }: View5Props) => {
+const View5 = ({ data, selectedAcc, isActive }: View5Props) => {
   const firstAcc = FRENCH_ACC.map(acc => data[acc]).find(Boolean);
   const currentYear = getDataIsoYear(firstAcc);
   const previousYear = currentYear - 1;
 
   const [highlightedAcc, setHighlightedAcc] = useState<string | null>(null);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     if (isActive) {
@@ -176,7 +107,6 @@ const View5 = ({ data, isActive }: View5Props) => {
     }
   }, [isActive]);
 
-  // ─── Dernière semaine commune ───
   const lastWeekWithData = useMemo(() => {
     let minComplete = 53;
     FRENCH_ACC.forEach(acc => {
@@ -188,82 +118,75 @@ const View5 = ({ data, isActive }: View5Props) => {
     return minComplete || 1;
   }, [data]);
 
-  // ─── Stats par CRNA (délai moyen + vols) ───
+  const commonLastDate = useMemo(() => {
+    let minDate = '';
+    FRENCH_ACC.forEach(acc => {
+      if (!data[acc]) return;
+      const { lastDate } = computeDailyAnnualKPIs(data[acc]);
+      if (lastDate && (!minDate || lastDate < minDate)) {
+        minDate = lastDate;
+      }
+    });
+    return minDate;
+  }, [data]);
+
   const crnaStats = useMemo<CrnaStat[]>(() => {
     return FRENCH_ACC.map((acc): CrnaStat | null => {
       const accData = data[acc];
       if (!accData?.annual) return null;
-      const annual = accData.annual;
 
-      const totalDelayN = (annual.delays?.total || [])
-        .slice(0, lastWeekWithData)
-        .reduce((a, b) => a + (b || 0), 0);
+      const daily = computeDailyAnnualKPIs(accData, commonLastDate || undefined);
+      const flightsArr = accData.annual.flights || [];
+      const flightsPrevArr = accData.annual.flightsPreviousYear || [];
 
-      const totalDelayN1 = (annual.delaysPreviousYear?.total || [])
-        .slice(0, lastWeekWithData)
-        .reduce((a, b) => a + (b || 0), 0);
-
-      const flightsArr = annual.flights || [];
-      const flightsPrevArr = annual.flightsPreviousYear || [];
-
-      const cumulVolsN = flightsArr
-        .slice(0, lastWeekWithData)
-        .reduce((sum, val) => sum + Math.round(val || 0), 0);
-
-      const cumulVolsN1 = flightsPrevArr
-        .slice(0, lastWeekWithData)
-        .reduce((sum, val) => sum + Math.round(val || 0), 0);
-
-      const delayAvgN = cumulVolsN > 0 ? totalDelayN / cumulVolsN : 0;
-      const delayAvgN1 = cumulVolsN1 > 0 ? totalDelayN1 / cumulVolsN1 : 0;
-
-      const gapDelayAvgPct = delayAvgN1 > 0
-        ? ((delayAvgN - delayAvgN1) / delayAvgN1) * 100
-        : 0;
-
-      const evolVolsPct = cumulVolsN1 > 0
-        ? ((cumulVolsN - cumulVolsN1) / cumulVolsN1) * 100
-        : 0;
+      const causeEntries = [
+        { label: 'Capacity', value: daily.causes.capacity },
+        { label: 'Weather', value: daily.causes.weather },
+        { label: 'Other', value: daily.causes.other },
+        { label: 'Disruption', value: daily.causes.disruption },
+      ];
+      const totalCauses = causeEntries.reduce((s, c) => s + c.value, 0) || 1;
+      const topCause = causeEntries.reduce((best, cur) => (cur.value > best.value ? cur : best), causeEntries[0]);
 
       return {
         acc,
         name: acc.replace(' ACC', ''),
         color: CRNA_COLORS[acc.replace(' ACC', '')] || '#888',
-        totalDelayN,
-        totalDelayN1,
-        cumulVolsN,
-        cumulVolsN1,
-        delayAvgN,
-        delayAvgN1,
-        gapDelayAvgPct,
-        evolVolsPct,
+        totalDelayN: daily.totalDelay,
+        totalDelayN1: daily.totalDelayPrev,
+        cumulVolsN: daily.flights,
+        cumulVolsN1: daily.flightsPrev,
+        delayAvgN: daily.avgDelay,
+        delayAvgN1: daily.avgDelayPrev,
+        gapDelayAvgPct: daily.avgDelayPct,
+        evolVolsPct: daily.flightsPct,
+        dominantCauseLabel: topCause.label,
+        dominantCausePct: (topCause.value / totalCauses) * 100,
         flightsArr,
         flightsPrevArr,
       };
     }).filter((stat): stat is CrnaStat => stat !== null);
-  }, [data, lastWeekWithData]);
+  }, [data, commonLastDate]);
 
-  // ─── Données graphique délai moyen ───
-  const delayChartData = useMemo(() => {
-    return crnaStats.map(stat => ({
-      name: stat.name,
-      [`delayAvg_${currentYear}`]: Number(stat.delayAvgN.toFixed(2)),
-      [`delayAvg_${previousYear}`]: Number(stat.delayAvgN1.toFixed(2)),
-    }));
-  }, [crnaStats, currentYear, previousYear]);
+  // Classement par délai moyen croissant
+  const rankedKPIs = useMemo(() => {
+    const ranked = [...crnaStats].sort((a, b) => a.delayAvgN - b.delayAvgN);
+    return ranked.map((stat, idx) => ({ ...stat, rank: idx + 1 }));
+  }, [crnaStats]);
 
-  const delayYMax = useMemo(() => {
-    const max = Math.max(
-      0,
-      ...delayChartData.map(d => Math.max(
-        Number(d[`delayAvg_${currentYear}`]) || 0,
-        Number(d[`delayAvg_${previousYear}`]) || 0
-      ))
-    );
-    return Math.ceil(max * 1.15 * 10) / 10 || 1;
-  }, [delayChartData, currentYear, previousYear]);
+  // Moyenne réseau DSNA + échelle pour le graphique horizontal
+  const { dsnaAvg, barMaxScale } = useMemo(() => {
+    const totalF = crnaStats.reduce((s, c) => s + c.cumulVolsN, 0);
+    const totalD = crnaStats.reduce((s, c) => s + c.totalDelayN, 0);
+    const avg = totalF > 0 ? totalD / totalF : 0;
+    const maxVal = Math.max(0.5, avg, ...crnaStats.map(c => c.delayAvgN));
+    const scale = Math.ceil(maxVal * 1.15 * 10) / 10;
+    return { dsnaAvg: avg, barMaxScale: scale };
+  }, [crnaStats]);
 
-  // ─── Données graphique vols ───
+  const dsnaAvgPct = barMaxScale > 0 ? Math.min(100, (dsnaAvg / barMaxScale) * 100) : 0;
+
+  // Données courbe hebdomadaire des vols
   const flightsChartData = useMemo(() => {
     const points: Array<Record<string, number>> = [];
     for (let w = 1; w <= lastWeekWithData; w++) {
@@ -277,7 +200,8 @@ const View5 = ({ data, isActive }: View5Props) => {
   }, [crnaStats, lastWeekWithData]);
 
   const { yMin, yMax, yTicks } = useMemo(() => {
-    let max = 1, min = Infinity;
+    let max = 1;
+    let min = Infinity;
     crnaStats.forEach(stat => {
       for (let i = 0; i < lastWeekWithData; i++) {
         const val = stat.flightsArr[i] || 0;
@@ -301,126 +225,326 @@ const View5 = ({ data, isActive }: View5Props) => {
     return { yMin: yMinV, yMax: yMaxV, yTicks: ticks };
   }, [crnaStats, lastWeekWithData]);
 
-  // ─── Classement par délai moyen ───
-  const rankedKPIs = useMemo(() => {
-    const ranked = [...crnaStats].sort((a, b) => a.delayAvgN - b.delayAvgN);
-    return ranked.map((stat, idx) => ({ ...stat, rank: idx + 1 }));
-  }, [crnaStats]);
-
   return (
-    <div className="space-y-6">
-      {/* ─── Graphique 1 : Délai Moyen par Vol ─── */}
-      <div className="theme-card p-5 rounded-lg">
-        <div className="mb-4">
-          <h3 className="text-base font-semibold text-primary">
-            Délai Moyen par Vol — Comparaison par CRNA
-          </h3>
-          <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-            {currentYear} vs {previousYear} — Délai moyen = délai cumulé / nombre de vols.
-            Les libellés reprennent les couleurs du graphique d'évolution ci-dessous.
-          </p>
-        </div>
-
-        <div style={{ width: '100%', height: 340 }}>
-          <ResponsiveContainer>
-            <BarChart
-              data={delayChartData}
-              barCategoryGap="25%"
-              barGap={4}
-              margin={{ top: 20, right: 20, left: 20, bottom: 20 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
-              <XAxis
-                dataKey="name"
-                tick={<ColoredCrnaTick />}
-                interval={0}
-                height={50}
-              />
-              <YAxis
-                stroke="var(--text-muted)"
-                domain={[0, delayYMax]}
-                tickFormatter={(v) => `${v.toFixed(1)}`}
-                width={60}
-                label={{
-                  value: 'min / vol',
-                  angle: -90,
-                  position: 'insideLeft',
-                  fill: 'var(--text-muted)',
-                  fontSize: 11,
-                  style: { textAnchor: 'middle' },
-                }}
-              />
-              <Tooltip content={<DelayBarTooltip currentYear={currentYear} />} cursor={{ fill: 'var(--bg-hover)' }} />
-              <Legend
-                content={() => (
-                  <div className="flex justify-center gap-4 text-xs py-2"
-                    style={{ color: 'var(--text-secondary)' }}>
-                    <span className="flex items-center gap-1.5">
-                      <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: COLOR_N1 }} />
-                      Délai moyen {previousYear}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: COLOR_N }} />
-                      Délai moyen {currentYear}
-                    </span>
-                  </div>
-                )}
-              />
-              <Bar
-                dataKey={`delayAvg_${previousYear}`}
-                fill={COLOR_N1}
-                barSize={40}
-                radius={[3, 3, 0, 0]}
-              />
-              <Bar
-                dataKey={`delayAvg_${currentYear}`}
-                fill={COLOR_N}
-                barSize={40}
-                radius={[3, 3, 0, 0]}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* ─── Graphique 2 : Évolution des vols ─── */}
-      <div className="theme-card p-5 rounded-lg">
-        <div className="flex justify-between items-center mb-3 flex-wrap gap-2">
+    <div className="flex flex-col gap-4 sm:gap-6">
+      {/* ─── Graphique 1 : Délai Moyen par Vol par ACC (Stitch + ligne moyenne DSNA) ─── */}
+      <section
+        aria-label="Graphique du délai moyen par ACC"
+        className="theme-card p-4 sm:p-6 flex flex-col gap-4"
+      >
+        <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-base font-semibold text-primary">
+            <h2 className="font-headline text-base sm:text-xl font-semibold text-primary">
+              Délai Moyen par Vol par ACC — Cumul {currentYear}
+            </h2>
+            <p className="text-xs sm:text-[13px] mt-0.5 theme-text-secondary tabular-nums">
+              Moyenne réseau DSNA :{' '}
+              <strong className="font-mono text-primary">{dsnaAvg.toFixed(2)} min/vol</strong>
+              {commonLastDate ? ` · Au ${formatDateFr(commonLastDate)}` : ''}
+            </p>
+          </div>
+
+          <div className="hidden sm:flex items-center gap-4 text-xs theme-text-secondary">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: 'var(--brand-primary)' }} />
+              ACC actif
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: 'var(--outline-strong)' }} />
+              Sous moyenne DSNA
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: 'var(--status-negative)' }} />
+              Au-dessus moyenne
+            </span>
+          </div>
+        </header>
+
+        {/* Desktop horizontal bars */}
+        <div className="hidden md:flex flex-col gap-2.5 pt-1">
+          {rankedKPIs.map(stat => {
+            const isActiveAcc = selectedAcc === stat.acc;
+            const isAboveAvg = stat.delayAvgN > dsnaAvg;
+            const widthPct = barMaxScale > 0 ? Math.min(100, (stat.delayAvgN / barMaxScale) * 100) : 0;
+            const barColor = isActiveAcc
+              ? 'var(--brand-primary)'
+              : isAboveAvg
+                ? 'var(--status-negative)'
+                : 'var(--outline-strong)';
+            const isGapBetter = stat.gapDelayAvgPct <= 0;
+
+            return (
+              <div
+                key={stat.acc}
+                className="grid grid-cols-12 items-center gap-4 rounded-[8px] px-2 py-1.5"
+                style={
+                  isActiveAcc
+                    ? { backgroundColor: 'var(--status-positive-bg-soft)' }
+                    : undefined
+                }
+              >
+                <span
+                  className="col-span-3 text-[13px] font-semibold truncate"
+                  style={{ color: isActiveAcc ? 'var(--brand-primary)' : 'var(--text-primary)' }}
+                >
+                  {stat.acc} {isActiveAcc ? '★' : ''}
+                </span>
+                <div
+                  className="col-span-7 relative h-7 rounded overflow-hidden flex items-center"
+                  style={{ backgroundColor: 'var(--bg-card-alt)' }}
+                >
+                  <div
+                    className="h-full rounded transition-all"
+                    style={{ width: `${widthPct}%`, backgroundColor: barColor }}
+                  />
+                  <div
+                    className="absolute inset-y-0 border-l-2 border-dashed pointer-events-none"
+                    style={{ left: `${dsnaAvgPct}%`, borderColor: 'var(--outline-strong)' }}
+                    title={`Moyenne DSNA : ${dsnaAvg.toFixed(2)} min/vol`}
+                  />
+                </div>
+                <div className="col-span-2 flex items-center justify-end gap-3 font-mono text-xs tabular-nums">
+                  <span
+                    className="font-semibold"
+                    style={{ color: isActiveAcc ? 'var(--brand-primary)' : 'var(--text-primary)' }}
+                  >
+                    {stat.delayAvgN.toFixed(2)} min
+                  </span>
+                  <span
+                    className="font-semibold"
+                    style={{ color: isGapBetter ? 'var(--status-positive)' : 'var(--status-negative)' }}
+                  >
+                    {stat.gapDelayAvgPct >= 0 ? '+' : ''}{stat.gapDelayAvgPct.toFixed(1)}%
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+
+          <div className="grid grid-cols-12 items-center gap-4 pt-2 border-t theme-border px-2">
+            <span className="col-span-3 font-mono text-xs theme-text-muted">Axe (min/vol)</span>
+            <div className="col-span-7 flex items-center justify-between font-mono text-xs theme-text-muted tabular-nums">
+              <span>0.00</span>
+              <span>{(barMaxScale * 0.25).toFixed(2)}</span>
+              <span>{(barMaxScale * 0.5).toFixed(2)}</span>
+              <span className="font-semibold text-primary">Moy. {dsnaAvg.toFixed(2)}</span>
+              <span>{barMaxScale.toFixed(2)}</span>
+            </div>
+            <span className="col-span-2" />
+          </div>
+        </div>
+
+        {/* Mobile horizontal bars */}
+        <div className="md:hidden flex flex-col gap-2">
+          {rankedKPIs.map(stat => {
+            const isActiveAcc = selectedAcc === stat.acc;
+            const isAboveAvg = stat.delayAvgN > dsnaAvg;
+            const widthPct = barMaxScale > 0 ? Math.min(100, (stat.delayAvgN / barMaxScale) * 100) : 0;
+            const barColor = isActiveAcc
+              ? 'var(--brand-primary)'
+              : isAboveAvg
+                ? 'var(--status-negative)'
+                : 'var(--outline-strong)';
+            return (
+              <div key={stat.acc} className="flex items-center gap-2.5">
+                <span
+                  className="w-20 text-xs font-semibold truncate shrink-0"
+                  style={{ color: isActiveAcc ? 'var(--brand-primary)' : 'var(--text-primary)' }}
+                >
+                  {stat.name} {isActiveAcc ? '★' : ''}
+                </span>
+                <div
+                  className="flex-1 relative h-4 rounded overflow-hidden"
+                  style={{ backgroundColor: 'var(--bg-card-alt)' }}
+                >
+                  <div className="h-full rounded" style={{ width: `${widthPct}%`, backgroundColor: barColor }} />
+                  <div
+                    className="absolute inset-y-0 border-l border-dashed pointer-events-none"
+                    style={{ left: `${dsnaAvgPct}%`, borderColor: 'var(--outline-strong)' }}
+                  />
+                </div>
+                <span
+                  className="w-11 text-right font-mono text-xs font-semibold tabular-nums shrink-0"
+                  style={{ color: isActiveAcc ? 'var(--brand-primary)' : 'var(--text-primary)' }}
+                >
+                  {stat.delayAvgN.toFixed(2)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ─── Tableau comparatif DSNA ─── */}
+      <section className="theme-card p-4 sm:p-6 flex flex-col gap-4">
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-headline text-base sm:text-xl font-semibold text-primary">
+            Classement des Centres En Route (ACC) — Cumul {currentYear}
+          </h2>
+          <span className="font-mono text-xs theme-text-muted tabular-nums">
+            5 ACC DSNA{commonLastDate ? ` · Au ${formatDateFr(commonLastDate)}` : ''}
+          </span>
+        </header>
+
+        {/* Mobile : 5 cartes compactes */}
+        <div className="flex flex-col gap-2 md:hidden">
+          {rankedKPIs.map(stat => {
+            const isActiveAcc = selectedAcc === stat.acc;
+            const isDelayBetter = stat.gapDelayAvgPct <= 0;
+            return (
+              <article
+                key={stat.acc}
+                className="rounded-[8px] p-3 border flex items-center justify-between gap-2"
+                style={
+                  isActiveAcc
+                    ? {
+                        backgroundColor: 'var(--status-positive-bg)',
+                        color: 'var(--status-positive-fg)',
+                        borderColor: 'var(--brand-primary)',
+                      }
+                    : {
+                        backgroundColor: 'var(--bg-card-alt)',
+                        borderColor: 'var(--border-subtle)',
+                      }
+                }
+              >
+                <div className="flex flex-col min-w-0">
+                  <span className="text-[13px] font-semibold truncate">
+                    {stat.rank}. {stat.acc} {isActiveAcc ? '(Actif)' : ''}
+                  </span>
+                  <span className="font-mono text-[11px] opacity-80 tabular-nums truncate">
+                    {formatNumber(stat.cumulVolsN)} vols · {stat.dominantCauseLabel} {stat.dominantCausePct.toFixed(0)}%
+                  </span>
+                </div>
+                <div className="flex flex-col items-end shrink-0 tabular-nums">
+                  <span className="font-headline text-sm font-bold">
+                    {stat.delayAvgN.toFixed(2)} min
+                  </span>
+                  <span
+                    className="font-mono text-xs font-semibold"
+                    style={
+                      !isActiveAcc
+                        ? { color: isDelayBetter ? 'var(--status-positive)' : 'var(--status-negative)' }
+                        : undefined
+                    }
+                  >
+                    {stat.gapDelayAvgPct >= 0 ? '+' : ''}{stat.gapDelayAvgPct.toFixed(2)}%
+                  </span>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Desktop : tableau 7 colonnes */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left border-collapse whitespace-nowrap">
+            <thead>
+              <tr className="border-b theme-border">
+                <th className="py-2.5 px-2 text-xs font-semibold theme-text-secondary">#</th>
+                <th className="py-2.5 px-2 text-xs font-semibold theme-text-secondary">Centre ACC</th>
+                <th className="py-2.5 px-2 text-xs font-semibold theme-text-secondary text-right">Vols {currentYear}</th>
+                <th className="py-2.5 px-2 text-xs font-semibold theme-text-secondary text-right">Délai Total</th>
+                <th className="py-2.5 px-2 text-xs font-semibold theme-text-secondary text-right">Délai Moyen / Vol</th>
+                <th className="py-2.5 px-2 text-xs font-semibold theme-text-secondary text-right">Écart vs {previousYear}</th>
+                <th className="py-2.5 px-2 text-xs font-semibold theme-text-secondary text-right">Cause dominante</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+              {rankedKPIs.map(stat => {
+                const isActiveAcc = selectedAcc === stat.acc;
+                const isDelayBetter = stat.gapDelayAvgPct <= 0;
+
+                return (
+                  <tr
+                    key={stat.acc}
+                    style={
+                      isActiveAcc
+                        ? { backgroundColor: 'var(--status-positive-bg)', color: 'var(--status-positive-fg)' }
+                        : undefined
+                    }
+                  >
+                    <td className="py-3 px-2 font-mono text-xs font-semibold">{stat.rank}</td>
+                    <td className="py-3 px-2 text-[13px] font-semibold">
+                      {stat.acc} {isActiveAcc ? '(Actif)' : ''}
+                    </td>
+                    <td className="py-3 px-2 font-mono text-xs text-right tabular-nums">
+                      {formatNumber(stat.cumulVolsN)}
+                    </td>
+                    <td className="py-3 px-2 font-mono text-xs text-right tabular-nums">
+                      {formatNumber(stat.totalDelayN)} min
+                    </td>
+                    <td className="py-3 px-2 font-mono text-xs font-semibold text-right tabular-nums">
+                      {stat.delayAvgN.toFixed(2)} min
+                    </td>
+                    <td
+                      className="py-3 px-2 font-mono text-xs font-semibold text-right tabular-nums"
+                      style={
+                        !isActiveAcc
+                          ? { color: isDelayBetter ? 'var(--status-positive)' : 'var(--status-negative)' }
+                          : undefined
+                      }
+                    >
+                      {stat.gapDelayAvgPct >= 0 ? '+' : ''}{stat.gapDelayAvgPct.toFixed(2)}%
+                    </td>
+                    <td className="py-3 px-2 text-xs text-right tabular-nums">
+                      {stat.dominantCauseLabel} ({stat.dominantCausePct.toFixed(0)}%)
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* ─── Graphique 2 (conservé) : Évolution hebdomadaire des vols par CRNA ─── */}
+      <section className="theme-card p-4 sm:p-6 flex flex-col gap-3">
+        <div className="flex justify-between items-center flex-wrap gap-2">
+          <div>
+            <h2 className="font-headline text-base sm:text-xl font-semibold text-primary">
               Évolution Hebdomadaire des Vols par CRNA
-            </h3>
-            <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-              Cliquez sur une ligne de la légende pour isoler un centre
+            </h2>
+            <p className="text-xs sm:text-[13px] mt-0.5 theme-text-secondary">
+              Cliquez sur un CRNA dans la légende pour l’isoler
             </p>
           </div>
           {highlightedAcc && (
             <button
+              type="button"
               onClick={() => setHighlightedAcc(null)}
-              className="text-xs px-3 py-1 rounded border theme-text-secondary"
-              style={{ borderColor: 'var(--border-color)' }}
+              className="control-surface text-xs font-semibold px-3 py-1.5 inline-flex items-center gap-1"
             >
-              ✕ Réinitialiser
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">close</span>
+              Réinitialiser
             </button>
           )}
         </div>
-        <div style={{ width: '100%', height: 400 }}>
+        <div style={{ width: '100%', height: isMobile ? 280 : 360 }}>
           <ResponsiveContainer>
             <ComposedChart data={flightsChartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
               <XAxis
-                dataKey="week" stroke="var(--text-muted)" type="category"
+                dataKey="week"
+                stroke="var(--text-muted)"
+                type="category"
                 domain={[1, lastWeekWithData]}
                 ticks={Array.from({ length: lastWeekWithData }, (_, i) => i + 1)}
-                interval={Math.max(0, Math.floor(lastWeekWithData / 15) - 1)}
-                tick={{ fontSize: 11 }}
+                tickFormatter={(v) => `S${v}`}
+                interval={Math.max(0, Math.floor(lastWeekWithData / (isMobile ? 7 : 12)) - 1)}
+                tick={{ fontSize: 10, fontFamily: 'var(--font-mono)' }}
+                tickLine={false}
+                axisLine={{ stroke: 'var(--outline-strong)' }}
               />
               <YAxis
                 stroke="var(--text-muted)"
                 domain={[yMin, yMax]}
                 ticks={yTicks}
                 tickFormatter={formatCompact}
-                width={60}
+                width={isMobile ? 42 : 52}
+                tick={{ fontSize: 10, fontFamily: 'var(--font-mono)' }}
+                tickLine={false}
+                axisLine={false}
               />
               <Tooltip content={<FlightsTooltip />} />
               <Legend
@@ -430,7 +554,7 @@ const View5 = ({ data, isActive }: View5Props) => {
                     setHighlightedAcc(prev => (prev === name ? null : name));
                   }
                 }}
-                wrapperStyle={{ cursor: 'pointer', paddingTop: 8 }}
+                wrapperStyle={{ cursor: 'pointer', paddingTop: 8, fontSize: 12 }}
               />
               {crnaStats.map(stat => {
                 const isDimmed = highlightedAcc && highlightedAcc !== stat.name;
@@ -442,7 +566,8 @@ const View5 = ({ data, isActive }: View5Props) => {
                     dataKey={stat.name}
                     stroke={stat.color}
                     dot={false}
-                    strokeWidth={isHighlighted ? 3.5 : 2}
+                    activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--bg-card)' }}
+                    strokeWidth={isHighlighted ? 3 : 2}
                     opacity={isDimmed ? 0.15 : 1}
                     strokeOpacity={isDimmed ? 0.15 : 1}
                   />
@@ -451,87 +576,7 @@ const View5 = ({ data, isActive }: View5Props) => {
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-      </div>
-
-      {/* ─── Tableau récapitulatif ─── */}
-      <div className="theme-card p-5 rounded-lg">
-        <div className="flex justify-between items-baseline mb-4 flex-wrap gap-2">
-          <h3 className="text-base font-semibold text-primary">
-            Classement des CRNA par Délai Moyen
-          </h3>
-          <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            Cumul jusqu'à la semaine {lastWeekWithData} — classement par délai moyen {currentYear}
-          </span>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <th className="text-left py-2 px-2 font-medium text-xs uppercase tracking-wider"
-                  style={{ color: 'var(--text-muted)', width: 40 }}>#</th>
-                <th className="text-left py-2 px-2 font-medium text-xs uppercase tracking-wider"
-                  style={{ color: 'var(--text-muted)' }}>CRNA</th>
-                <th className="text-right py-2 px-2 font-medium text-xs uppercase tracking-wider"
-                  style={{ color: 'var(--text-muted)' }}>Délai moyen {currentYear}</th>
-                <th className="text-right py-2 px-2 font-medium text-xs uppercase tracking-wider"
-                  style={{ color: 'var(--text-muted)' }}>Délai moyen {previousYear}</th>
-                <th className="text-right py-2 px-2 font-medium text-xs uppercase tracking-wider"
-                  style={{ color: 'var(--text-muted)' }}>Écart</th>
-                <th className="text-right py-2 px-2 font-medium text-xs uppercase tracking-wider"
-                  style={{ color: 'var(--text-muted)' }}>Vols cumulés</th>
-                <th className="text-right py-2 px-2 font-medium text-xs uppercase tracking-wider"
-                  style={{ color: 'var(--text-muted)' }}>Évolution vols</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rankedKPIs.map((stat) => {
-                const isDelayBetter = stat.gapDelayAvgPct <= 0;
-                const isVolsBetter = stat.evolVolsPct >= 0;
-                const delayColor = isDelayBetter ? '#10b981' : '#ef4444';
-                const volsColor = isVolsBetter ? '#10b981' : '#ef4444';
-                const isFirst = stat.rank === 1;
-
-                return (
-                  <tr key={stat.acc}
-                    style={{
-                      borderBottom: '1px solid var(--border-subtle)',
-                      backgroundColor: isFirst ? 'rgba(16,185,129,0.05)' : 'transparent',
-                    }}>
-                    <td className="py-3 px-2">
-                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold"
-                        style={{
-                          backgroundColor: isFirst ? 'rgba(16,185,129,0.2)' : 'var(--bg-card-alt)',
-                          color: isFirst ? '#10b981' : 'var(--text-secondary)',
-                        }}>
-                        {stat.rank}
-                      </span>
-                    </td>
-                    <td className="py-3 px-2 font-semibold" style={{ color: stat.color }}>
-                      {stat.name}
-                    </td>
-                    <td className="py-3 px-2 text-right font-mono font-semibold text-primary">
-                      {stat.delayAvgN.toFixed(2)} <span className="text-xs font-normal" style={{ color: 'var(--text-muted)' }}>min/vol</span>
-                    </td>
-                    <td className="py-3 px-2 text-right font-mono" style={{ color: 'var(--text-secondary)' }}>
-                      {stat.delayAvgN1.toFixed(2)} <span className="text-xs font-normal" style={{ color: 'var(--text-muted)' }}>min/vol</span>
-                    </td>
-                    <td className="py-3 px-2 text-right font-semibold" style={{ color: delayColor }}>
-                      {stat.gapDelayAvgPct >= 0 ? '+' : ''}{stat.gapDelayAvgPct.toFixed(1)}%
-                    </td>
-                    <td className="py-3 px-2 text-right font-mono text-primary">
-                      {formatNumber(stat.cumulVolsN)}
-                    </td>
-                    <td className="py-3 px-2 text-right font-semibold" style={{ color: volsColor }}>
-                      {stat.evolVolsPct >= 0 ? '+' : ''}{stat.evolVolsPct.toFixed(2)}%
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      </section>
     </div>
   );
 };

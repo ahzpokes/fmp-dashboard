@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RADIS — DSNA · Comparatif des 5 ACC</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant sticky top-0 z-20">
+      <div class="max-w-7xl mx-auto px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">radar</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-light-on-surface tracking-tight" data-design-text-token="title-md">RADIS</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">FMP · DSNA</span>
+            </div>
+          </div>
+          <div class="h-6 w-px bg-light-outline-variant" aria-hidden="true"></div>
+          <label data-component-id="select-native" data-component-type="select" data-component-variant="native" class="inline-flex items-center gap-gutter-sm">
+            <span class="sr-only">Centre ACC</span>
+            <select aria-label="Centre ACC" class="font-label text-label-lg bg-light-surface-container-low text-light-on-surface border border-light-outline-variant rounded px-gutter-md py-gutter-xs pr-gutter-xl">
+              <option value="reims" selected>REIMS ACC</option>
+              <option value="paris">PARIS ACC</option>
+              <option value="brest">BREST ACC</option>
+              <option value="bordeaux">BORDEAUX ACC</option>
+              <option value="marseille">MARSEILLE ACC</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <div class="flex items-center gap-gutter-xs text-light-on-surface-variant px-gutter-sm py-gutter-xs">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">schedule</span>
+            <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">MàJ 16/12/2026 14:00:07</span>
+          </div>
+          <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-warning-container text-light-on-warning-container font-mono text-mono-sm tabular-nums">
+            <span data-design-text-token="mono-sm">Semaine 50 (07/12 - 13/12)</span>
+          </span>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Basculer le thème" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-page-margin py-section flex flex-col gap-section">
+
+      <!-- Bandeau -->
+      <section aria-label="Statut DSNA" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-10 h-10 rounded bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">leaderboard</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Vue Consolidée DSNA — Comparatif des 5 ACC Français (2026)</h1>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+              Positionnement de REIMS ACC (1.18 min/vol, -9.31% vs N-1) au sein du réseau DSNA en Semaine 50.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Barre d'onglets -->
+      <nav aria-label="Vues analytiques RADIS" data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="flex justify-center">
+        <div role="tablist" aria-label="Vues analytiques" class="inline-flex items-center gap-gutter-xs p-gutter-xs bg-light-surface-container-low border border-light-outline-variant rounded-md">
+          <button role="tab" aria-selected="false" tabindex="-1" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">monitoring</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Synthèse Globale</span>
+          </button>
+          <button role="tab" aria-selected="false" tabindex="-1" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">bar_chart</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Comparaison 2026 vs 2025</span>
+          </button>
+          <button role="tab" aria-selected="false" tabindex="-1" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">pie_chart</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Analyse des Causes</span>
+          </button>
+          <button role="tab" aria-selected="false" tabindex="-1" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">date_range</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Focus Hebdomadaire</span>
+          </button>
+          <button role="tab" aria-selected="false" tabindex="-1" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Calendrier</span>
+          </button>
+          <button role="tab" aria-selected="true" tabindex="0" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-primary border border-light-outline-variant">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">leaderboard</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">DSNA</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Graphique Délai Moyen par ACC -->
+      <section aria-label="Graphique du délai moyen par ACC" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Délai Moyen par Vol par ACC — Cumul 2026</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+              Comparaison en minutes par vol (échelle 0 à 2.20 min) · Moyenne réseau DSNA : 1.39 min/vol
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-md">
+            <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">
+              <span class="w-2.5 h-2.5 rounded-sm bg-light-primary inline-block" aria-hidden="true"></span>
+              REIMS ACC (Actif)
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">
+              <span class="w-2.5 h-2.5 rounded-sm bg-light-on-surface-variant inline-block" aria-hidden="true"></span>
+              Sous moyenne DSNA
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">
+              <span class="w-2.5 h-2.5 rounded-sm bg-light-error inline-block" aria-hidden="true"></span>
+              Au-dessus moyenne
+            </span>
+          </div>
+        </header>
+
+        <div class="relative flex flex-col gap-gutter-sm pt-gutter-xs">
+          <!-- Ligne repère Moyenne DSNA (1.39 / 2.20 = 63.2%) -->
+          <div class="grid grid-cols-12 items-center gap-gutter-md">
+            <span class="col-span-2 font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">BORDEAUX ACC</span>
+            <div class="col-span-8 relative h-7 bg-light-surface-container-low rounded flex items-center">
+              <div class="h-full rounded bg-light-on-surface-variant" style="width: 38.2%;"></div>
+              <div class="absolute inset-y-0 border-l-2 border-dashed border-light-outline" style="left: 63.2%;" aria-hidden="true"></div>
+            </div>
+            <div class="col-span-2 flex items-center justify-end gap-gutter-sm">
+              <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">0.84 min</span>
+              <span class="font-mono text-mono-sm text-light-primary tabular-nums" data-design-text-token="mono-sm">-14.2%</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 items-center gap-gutter-md bg-light-secondary-container/40 rounded py-gutter-xs px-gutter-xs -mx-gutter-xs">
+            <span class="col-span-2 font-label text-label-lg text-light-primary" data-design-text-token="label-lg">REIMS ACC ★</span>
+            <div class="col-span-8 relative h-7 bg-light-surface-container-low rounded flex items-center">
+              <div class="h-full rounded bg-light-primary" style="width: 53.6%;"></div>
+              <div class="absolute inset-y-0 border-l-2 border-dashed border-light-outline" style="left: 63.2%;" aria-hidden="true"></div>
+            </div>
+            <div class="col-span-2 flex items-center justify-end gap-gutter-sm">
+              <span class="font-mono text-mono-sm text-light-primary tabular-nums" data-design-text-token="mono-sm">1.18 min</span>
+              <span class="font-mono text-mono-sm text-light-primary tabular-nums" data-design-text-token="mono-sm">-9.3%</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 items-center gap-gutter-md">
+            <span class="col-span-2 font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">BREST ACC</span>
+            <div class="col-span-8 relative h-7 bg-light-surface-container-low rounded flex items-center">
+              <div class="h-full rounded bg-light-on-surface-variant" style="width: 56.8%;"></div>
+              <div class="absolute inset-y-0 border-l-2 border-dashed border-light-outline" style="left: 63.2%;" aria-hidden="true"></div>
+            </div>
+            <div class="col-span-2 flex items-center justify-end gap-gutter-sm">
+              <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">1.25 min</span>
+              <span class="font-mono text-mono-sm text-light-primary tabular-nums" data-design-text-token="mono-sm">-4.1%</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 items-center gap-gutter-md">
+            <span class="col-span-2 font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">PARIS ACC</span>
+            <div class="col-span-8 relative h-7 bg-light-surface-container-low rounded flex items-center">
+              <div class="h-full rounded bg-light-warning" style="width: 73.6%;"></div>
+              <div class="absolute inset-y-0 border-l-2 border-dashed border-light-outline" style="left: 63.2%;" aria-hidden="true"></div>
+            </div>
+            <div class="col-span-2 flex items-center justify-end gap-gutter-sm">
+              <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">1.62 min</span>
+              <span class="font-mono text-mono-sm text-light-error tabular-nums" data-design-text-token="mono-sm">+6.4%</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 items-center gap-gutter-md">
+            <span class="col-span-2 font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">MARSEILLE ACC</span>
+            <div class="col-span-8 relative h-7 bg-light-surface-container-low rounded flex items-center">
+              <div class="h-full rounded bg-light-error" style="width: 88.2%;"></div>
+              <div class="absolute inset-y-0 border-l-2 border-dashed border-light-outline" style="left: 63.2%;" aria-hidden="true"></div>
+            </div>
+            <div class="col-span-2 flex items-center justify-end gap-gutter-sm">
+              <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">1.94 min</span>
+              <span class="font-mono text-mono-sm text-light-error tabular-nums" data-design-text-token="mono-sm">+11.8%</span>
+            </div>
+          </div>
+
+          <!-- Axe X -->
+          <div class="grid grid-cols-12 items-center gap-gutter-md pt-gutter-xs border-t border-light-outline-variant">
+            <span class="col-span-2 font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">Axe (min/vol)</span>
+            <div class="col-span-8 flex items-center justify-between font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+              <span data-design-text-token="mono-sm">0.00</span>
+              <span data-design-text-token="mono-sm">0.55</span>
+              <span data-design-text-token="mono-sm">1.10</span>
+              <span class="text-light-on-surface font-medium" data-design-text-token="mono-sm">Moy. 1.39</span>
+              <span data-design-text-token="mono-sm">2.20</span>
+            </div>
+            <span class="col-span-2"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tableau comparatif DSNA -->
+      <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between">
+          <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Classement des Centres En Route (ACC) — Cumul 2026</h2>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">5 ACC DSNA</span>
+        </header>
+
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-light-outline-variant">
+              <th class="py-gutter-sm font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Centre ACC</th>
+              <th class="py-gutter-sm font-label text-label-sm text-light-on-surface-variant text-right" data-design-text-token="label-sm">Vols 2026</th>
+              <th class="py-gutter-sm font-label text-label-sm text-light-on-surface-variant text-right" data-design-text-token="label-sm">Délai Total</th>
+              <th class="py-gutter-sm font-label text-label-sm text-light-on-surface-variant text-right" data-design-text-token="label-sm">Délai Moyen / Vol</th>
+              <th class="py-gutter-sm font-label text-label-sm text-light-on-surface-variant text-right" data-design-text-token="label-sm">Écart vs N-1</th>
+              <th class="py-gutter-sm font-label text-label-sm text-light-on-surface-variant text-right" data-design-text-token="label-sm">Cause dominante</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-light-outline-variant">
+            <tr>
+              <td class="py-gutter-md font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">BORDEAUX ACC</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-on-surface text-right tabular-nums" data-design-text-token="mono-sm">984 120</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-on-surface text-right tabular-nums" data-design-text-token="mono-sm">826 660 min</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-primary text-right tabular-nums" data-design-text-token="mono-sm">0.84 min</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-primary text-right tabular-nums" data-design-text-token="mono-sm">-14.20%</td>
+              <td class="py-gutter-md font-body text-body-sm text-light-on-surface-variant text-right" data-design-text-token="body-sm">Weather (41%)</td>
+            </tr>
+            <tr class="bg-light-secondary-container">
+              <td class="py-gutter-md font-label text-label-lg text-light-on-secondary-container" data-design-text-token="label-lg">REIMS ACC (Actif)</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-on-secondary-container text-right tabular-nums" data-design-text-token="mono-sm">1 058 463</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-on-secondary-container text-right tabular-nums" data-design-text-token="mono-sm">1 246 642 min</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-on-secondary-container text-right tabular-nums" data-design-text-token="mono-sm">1.18 min</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-on-secondary-container text-right tabular-nums" data-design-text-token="mono-sm">-9.31%</td>
+              <td class="py-gutter-md font-body text-body-sm text-light-on-secondary-container text-right" data-design-text-token="body-sm">Capacity (67%)</td>
+            </tr>
+            <tr>
+              <td class="py-gutter-md font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">BREST ACC</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-on-surface text-right tabular-nums" data-design-text-token="mono-sm">1 012 340</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-on-surface text-right tabular-nums" data-design-text-token="mono-sm">1 265 425 min</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-on-surface text-right tabular-nums" data-design-text-token="mono-sm">1.25 min</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-primary text-right tabular-nums" data-design-text-token="mono-sm">-4.10%</td>
+              <td class="py-gutter-md font-body text-body-sm text-light-on-surface-variant text-right" data-design-text-token="body-sm">Capacity (58%)</td>
+            </tr>
+            <tr>
+              <td class="py-gutter-md font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">PARIS ACC</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-on-surface text-right tabular-nums" data-design-text-token="mono-sm">1 294 810</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-on-surface text-right tabular-nums" data-design-text-token="mono-sm">2 097 592 min</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-warning text-right tabular-nums" data-design-text-token="mono-sm">1.62 min</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-error text-right tabular-nums" data-design-text-token="mono-sm">+6.40%</td>
+              <td class="py-gutter-md font-body text-body-sm text-light-on-surface-variant text-right" data-design-text-token="body-sm">Capacity (74%)</td>
+            </tr>
+            <tr>
+              <td class="py-gutter-md font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">MARSEILLE ACC</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-on-surface text-right tabular-nums" data-design-text-token="mono-sm">1 142 900</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-on-surface text-right tabular-nums" data-design-text-token="mono-sm">2 217 226 min</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-error text-right tabular-nums" data-design-text-token="mono-sm">1.94 min</td>
+              <td class="py-gutter-md font-mono text-mono-sm text-light-error text-right tabular-nums" data-design-text-token="mono-sm">+11.80%</td>
+              <td class="py-gutter-md font-body text-body-sm text-light-on-surface-variant text-right" data-design-text-token="body-sm">Capacity (71%)</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <footer class="border-t border-light-outline-variant bg-light-surface-container-low mt-auto">
+      <div class="max-w-7xl mx-auto px-page-margin py-gutter-md flex flex-col gap-gutter-xs">
+        <p class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">© European Organisation for the Safety of Air Navigation (EUROCONTROL)</p>
+        <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+          This data is published by the EUROCONTROL Aviation Intelligence Unit in the interest of the exchange of information. It may be copied in whole or in part providing that this copyright notice and disclaimer are included. The information may not be modified without prior written permission from the EUROCONTROL Aviation Intelligence Unit.
+        </p>
+        <p class="font-body text-body-sm text-light-on-surface-variant italic" data-design-text-token="body-sm">
+          The information does not necessarily reflect the official views or policy of EUROCONTROL, which makes no warranty, either implied or express, for the information contained in this document, including its accuracy, completeness or usefulness.
+        </p>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

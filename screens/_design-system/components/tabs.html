@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tabs — RADIS FMP Design System</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body p-gutter-xl max-w-5xl mx-auto">
+
+  <header class="mb-gutter-xl border-b border-light-outline-variant pb-gutter-md">
+    <h1 class="font-headline text-headline-lg text-light-on-surface mb-gutter-xs" data-design-text-token="headline-lg">Tabs</h1>
+    <p class="text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+      Navigation principale entre les 6 vues analytiques de RADIS (Synthèse Globale, Comparaison, Causes, Focus, Calendrier, DSNA).
+    </p>
+  </header>
+
+  <section class="mb-gutter-xl">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-gutter-xs" data-design-text-token="headline-md">with-icon</h2>
+    <p class="text-body-sm text-light-on-surface-variant mb-gutter-md" data-design-text-token="body-sm">
+      Barre d'onglets segmentée avec icône et libellé, défilable horizontalement sur mobile.
+    </p>
+    <div class="flex flex-col gap-gutter-md">
+      <!-- COMPONENT: tabs-with-icon -->
+      <div
+        data-component-id="tabs-with-icon"
+        data-component-type="tabs"
+        data-component-variant="with-icon"
+        class="w-full"
+      >
+        <div role="tablist" aria-label="Vues analytiques" class="inline-flex flex-wrap items-center gap-gutter-xs p-gutter-xs bg-light-surface-container-low border border-light-outline-variant rounded-md">
+          <button
+            role="tab"
+            id="tab-synthese"
+            aria-selected="true"
+            aria-controls="panel-synthese"
+            tabindex="0"
+            class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-primary border border-light-outline-variant transition-colors duration-tab-switch ease-tab-switch"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">monitoring</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Synthèse Globale</span>
+          </button>
+          <button
+            role="tab"
+            id="tab-comparaison"
+            aria-selected="false"
+            aria-controls="panel-comparaison"
+            tabindex="-1"
+            class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container transition-colors duration-tab-switch ease-tab-switch"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">bar_chart</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Comparaison 2026 vs 2025</span>
+          </button>
+        </div>
+
+        <div
+          role="tabpanel"
+          id="panel-synthese"
+          aria-labelledby="tab-synthese"
+          tabindex="0"
+          class="mt-gutter-md p-gutter-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md"
+        >
+          <p class="text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Contenu de l'onglet actif.</p>
+        </div>
+        <div
+          role="tabpanel"
+          id="panel-comparaison"
+          aria-labelledby="tab-comparaison"
+          tabindex="0"
+          hidden
+        >
+          <p class="text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Contenu masqué.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

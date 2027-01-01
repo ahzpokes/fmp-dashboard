@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RADIS — Calendrier 2026 · REIMS ACC</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant sticky top-0 z-20">
+      <div class="max-w-7xl mx-auto px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">radar</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-light-on-surface tracking-tight" data-design-text-token="title-md">RADIS</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">FMP · DSNA</span>
+            </div>
+          </div>
+          <div class="h-6 w-px bg-light-outline-variant" aria-hidden="true"></div>
+          <label data-component-id="select-native" data-component-type="select" data-component-variant="native" class="inline-flex items-center gap-gutter-sm">
+            <span class="sr-only">Centre ACC</span>
+            <select aria-label="Centre ACC" class="font-label text-label-lg bg-light-surface-container-low text-light-on-surface border border-light-outline-variant rounded px-gutter-md py-gutter-xs pr-gutter-xl">
+              <option value="reims" selected>REIMS ACC</option>
+              <option value="paris">PARIS ACC</option>
+              <option value="brest">BREST ACC</option>
+              <option value="bordeaux">BORDEAUX ACC</option>
+              <option value="marseille">MARSEILLE ACC</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <div class="flex items-center gap-gutter-xs text-light-on-surface-variant px-gutter-sm py-gutter-xs">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">schedule</span>
+            <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">MàJ 16/12/2026 14:00:07</span>
+          </div>
+          <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-warning-container text-light-on-warning-container font-mono text-mono-sm tabular-nums">
+            <span data-design-text-token="mono-sm">Semaine 50 (07/12 - 13/12)</span>
+          </span>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Basculer le thème" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-page-margin py-section flex flex-col gap-section">
+
+      <!-- Bandeau -->
+      <section aria-label="Statut calendrier" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-10 h-10 rounded bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">calendar_month</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Calendrier Annuel des Performances — REIMS ACC 2026</h1>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+              Visualisation hebdomadaire S1 à S50 : 31 semaines en amélioration, 19 en dégradation, 2 semaines restantes (S51–S52).
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Barre d'onglets -->
+      <nav aria-label="Vues analytiques RADIS" data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="flex justify-center">
+        <div role="tablist" aria-label="Vues analytiques" class="inline-flex items-center gap-gutter-xs p-gutter-xs bg-light-surface-container-low border border-light-outline-variant rounded-md">
+          <button role="tab" aria-selected="false" tabindex="-1" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">monitoring</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Synthèse Globale</span>
+          </button>
+          <button role="tab" aria-selected="false" tabindex="-1" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">bar_chart</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Comparaison 2026 vs 2025</span>
+          </button>
+          <button role="tab" aria-selected="false" tabindex="-1" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">pie_chart</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Analyse des Causes</span>
+          </button>
+          <button role="tab" aria-selected="false" tabindex="-1" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">date_range</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Focus Hebdomadaire</span>
+          </button>
+          <button role="tab" aria-selected="true" tabindex="0" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-primary border border-light-outline-variant">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Calendrier</span>
+          </button>
+          <button role="tab" aria-selected="false" tabindex="-1" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">leaderboard</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">DSNA</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Heatmap Journalière 2026 (52 semaines x 7 jours) -->
+      <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Heatmap Journalière 2026</h2>
+            <div role="group" aria-label="Métrique affichée" class="inline-flex items-center gap-gutter-xs p-gutter-xs bg-light-surface-container-low border border-light-outline-variant rounded">
+              <button type="button" data-metric="delay_per_flight" aria-pressed="true" class="metric-toggle px-gutter-sm py-gutter-xs rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm transition-colors duration-state-change">
+                <span data-design-text-token="label-sm">Délai/Vol</span>
+              </button>
+              <button type="button" data-metric="total_delay" aria-pressed="false" class="metric-toggle px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change">
+                <span data-design-text-token="label-sm">Délai total</span>
+              </button>
+              <button type="button" data-metric="flights" aria-pressed="false" class="metric-toggle px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change">
+                <span data-design-text-token="label-sm">Vols</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Fluide</span>
+            <div class="flex items-center gap-1" aria-label="Échelle d'intensité">
+              <span class="w-3.5 h-3.5 rounded-sm bg-light-secondary-container border border-light-outline-variant" title="Faible"></span>
+              <span class="w-3.5 h-3.5 rounded-sm bg-light-primary" title="Modéré"></span>
+              <span class="w-3.5 h-3.5 rounded-sm bg-light-warning-container border border-light-outline-variant" title="Chargé"></span>
+              <span class="w-3.5 h-3.5 rounded-sm bg-light-error-container border border-light-outline-variant" title="Tendu"></span>
+              <span class="w-3.5 h-3.5 rounded-sm bg-light-error" title="Critique"></span>
+            </div>
+            <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Critique</span>
+          </div>
+        </header>
+
+        <!-- Grille Heatmap 52 colonnes x 7 lignes -->
+        <div class="flex flex-col gap-gutter-xs">
+          <div id="heatmap-months" class="pl-8 grid gap-1" style="grid-template-columns: repeat(52, minmax(0, 1fr));"></div>
+          <div class="flex items-stretch gap-gutter-sm">
+            <div class="w-6 grid grid-rows-7 gap-1 items-center text-right">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant">L</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant">M</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant">M</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant">J</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant">V</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant">S</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant">D</span>
+            </div>
+            <div id="daily-heatmap" class="flex-1 grid gap-1" style="grid-template-columns: repeat(52, minmax(0, 1fr)); grid-template-rows: repeat(7, minmax(0, 1fr));"></div>
+          </div>
+        </div>
+
+        <footer class="border-t border-light-outline-variant pt-gutter-md flex items-center justify-between gap-gutter-md">
+          <span id="heatmap-hover-info" class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">Survolez un jour pour afficher le détail · Pic S50 : Ven 11/12 (9 420 min)</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">350 jours consolidés · S51–S52 à venir</span>
+        </footer>
+      </section>
+    </main>
+
+    <footer class="border-t border-light-outline-variant bg-light-surface-container-low mt-auto">
+      <div class="max-w-7xl mx-auto px-page-margin py-gutter-md flex flex-col gap-gutter-xs">
+        <p class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">© European Organisation for the Safety of Air Navigation (EUROCONTROL)</p>
+        <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+          This data is published by the EUROCONTROL Aviation Intelligence Unit in the interest of the exchange of information. It may be copied in whole or in part providing that this copyright notice and disclaimer are included. The information may not be modified without prior written permission from the EUROCONTROL Aviation Intelligence Unit.
+        </p>
+        <p class="font-body text-body-sm text-light-on-surface-variant italic" data-design-text-token="body-sm">
+          The information does not necessarily reflect the official views or policy of EUROCONTROL, which makes no warranty, either implied or express, for the information contained in this document, including its accuracy, completeness or usefulness.
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const monthStarts = { 0: 'Jan', 4: 'Fév', 8: 'Mar', 13: 'Avr', 17: 'Mai', 22: 'Jun', 26: 'Jul', 30: 'Aoû', 35: 'Sep', 39: 'Oct', 43: 'Nov', 48: 'Déc' };
+      const monthsRow = document.getElementById('heatmap-months');
+      for (let w = 0; w < 52; w++) {
+        const span = document.createElement('span');
+        span.className = 'font-mono text-mono-sm text-light-on-surface-variant';
+        span.textContent = monthStarts[w] || '';
+        monthsRow.appendChild(span);
+      }
+
+      const grid = document.getElementById('daily-heatmap');
+      const info = document.getElementById('heatmap-hover-info');
+      let activeMetric = 'delay_per_flight';
+
+      function getLevel(w, d, metric) {
+        if (w >= 50) return -1; // S51-S52 à venir
+        if (w === 49 && (d === 4 || d === 5)) return 4; // Ven 11 & Sam 12 Déc
+        if (w === 49 && (d === 3 || d === 6)) return 3;
+        if (w >= 23 && w <= 34) {
+          // Été plus chargé
+          const v = (w * 7 + d * 3) % 5;
+          return v === 0 ? 1 : v;
+        }
+        if (metric === 'flights') {
+          return (d === 4 || d === 5 || d === 6) ? 2 : ((w + d) % 3);
+        }
+        const seed = (w * 11 + d * 5) % 10;
+        if (seed >= 8) return 3;
+        if (seed >= 5) return 2;
+        if (seed >= 2) return 1;
+        return 0;
+      }
+
+      const levelClasses = [
+        'bg-light-secondary-container',
+        'bg-light-primary',
+        'bg-light-warning-container',
+        'bg-light-error-container',
+        'bg-light-error'
+      ];
+
+      function renderHeatmap() {
+        grid.innerHTML = '';
+        const start = new Date(2026, 0, 5); // Lundi S1
+        for (let d = 0; d < 7; d++) {
+          for (let w = 0; w < 52; w++) {
+            const cell = document.createElement('button');
+            cell.type = 'button';
+            cell.style.gridColumn = w + 1;
+            cell.style.gridRow = d + 1;
+            const lvl = getLevel(w, d, activeMetric);
+            if (lvl === -1) {
+              cell.className = 'h-4 rounded-sm bg-light-surface-container-low border border-light-outline-variant cursor-default';
+            } else {
+              cell.className = `h-4 rounded-sm ${levelClasses[lvl]} hover:opacity-80 transition-opacity duration-state-change`;
+              const dt = new Date(start.getTime() + (w * 7 + d) * 86400000);
+              const dateStr = dt.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+              const valText = activeMetric === 'delay_per_flight'
+                ? `${(0.15 + lvl * 0.42).toFixed(2)} min/vol`
+                : activeMetric === 'total_delay'
+                  ? `${(420 + lvl * 1850).toLocaleString('fr-FR')} min`
+                  : `${(2650 + lvl * 210).toLocaleString('fr-FR')} vols`;
+              cell.setAttribute('aria-label', `${dateStr} : ${valText}`);
+              cell.addEventListener('mouseenter', () => {
+                info.textContent = `S${w + 1} · ${dateStr}/2026 : ${valText}`;
+              });
+            }
+            grid.appendChild(cell);
+          }
+        }
+      }
+
+      document.querySelectorAll('.metric-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeMetric = btn.dataset.metric;
+          document.querySelectorAll('.metric-toggle').forEach(b => {
+            const isSelected = b === btn;
+            b.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+            b.className = isSelected
+              ? 'metric-toggle px-gutter-sm py-gutter-xs rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm transition-colors duration-state-change'
+              : 'metric-toggle px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change';
+          });
+          renderHeatmap();
+        });
+      });
+
+      renderHeatmap();
+    })();
+  </script>
+</body>
+</html>
